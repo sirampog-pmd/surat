@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Panel Admin GIRILOKA - Kaligiri Layanan Online & Administrasi</title>
+  <link rel="icon" type="image/svg+xml" href="https://kaligiri-maju.com/favicon.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 20px;
+        background: white;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Navbar Admin GIRILOKA -->
+  <header class="bg-emerald-950 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-extrabold text-lg shrink-0">🏔️</div>
+        <div>
+          <h1 class="font-extrabold text-base sm:text-lg leading-tight tracking-wide">GIRILOKA • PANEL ADMIN</h1>
+          <p class="text-[11px] text-emerald-200">Kaligiri Layanan Online & Administrasi • Kec. Sirampog</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="index.html" class="text-xs bg-white/10 hover:bg-white/20 text-emerald-50 px-3 py-2 rounded-xl font-semibold transition">
+          ← Portal Warga
+        </a>
+        <a href="kades.html" class="text-xs bg-amber-400 hover:bg-amber-300 text-slate-950 px-3.5 py-2 rounded-xl font-extrabold transition shadow-sm">
+          ✍️ Halaman Kades
+        </a>
+
+        <div id="admin-session-box" class="hidden items-center gap-2 bg-emerald-900/90 border border-emerald-800 px-3 py-1.5 rounded-xl text-xs">
+          <span id="admin-email-label" class="text-emerald-100 font-medium truncate max-w-[160px]"></span>
+          <button onclick="logoutAdmin()" class="bg-rose-600 hover:bg-rose-700 text-white px-2.5 py-1 rounded-lg font-bold transition cursor-pointer">
+            Keluar
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Konten Utama -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 space-y-5">
+
+    <!-- Status Koneksi -->
+    <div id="admin-status-banner" class="px-4 py-2.5 rounded-2xl border text-xs flex flex-wrap items-center justify-between gap-2 bg-amber-50 border-amber-200 text-amber-900 shadow-2xs">
+      <span id="admin-status-text">Memeriksa sesi & konfigurasi Supabase GIRILOKA...</span>
+      <button onclick="fetchSubmissions()" class="underline font-bold hover:text-emerald-950 cursor-pointer">Muat Ulang Data</button>
+    </div>
+
+    <!-- Pusat Notifikasi (Hanya Surat yang Belum Selesai) -->
+    <section id="notif-center-box" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-emerald-100 text-emerald-900 font-bold text-sm">🔔</span>
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">Notifikasi Real-Time Surat</h3>
+            <p class="text-[11px] text-slate-500">Hanya menampilkan surat berstatus belum selesai (otomatis bersih jika sudah Selesai)</p>
+          </div>
+          <span id="notif-unread-badge" class="bg-rose-600 text-white text-[11px] font-extrabold px-2.5 py-0.5 rounded-full hidden">0 Baru</span>
+        </div>
+        <button onclick="clearNotifFeed()" class="text-xs text-slate-500 hover:text-slate-800 font-semibold cursor-pointer">
+          Bersihkan
+        </button>
+      </div>
+      <div id="notif-feed-list" class="space-y-2 max-h-48 overflow-y-auto text-xs">
+        <div class="text-slate-400 py-1">Tidak ada notifikasi surat yang belum selesai.</div>
+      </div>
+    </section>
+
+    <!-- Form Login Perangkat Desa -->
+    <section id="login-section" class="max-w-md mx-auto bg-white p-6 sm:p-7 rounded-2xl shadow-sm border border-slate-200">
+      <div class="text-center mb-5">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-900 text-2xl mb-2">🔐</div>
+        <h2 class="text-lg font-extrabold text-slate-900">Login Admin GIRILOKA</h2>
+        <p class="text-xs text-slate-500 mt-1">Kaligiri Layanan Online & Administrasi — Masuk menggunakan akun perangkat desa.</p>
+      </div>
+
+      <form id="form-login" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Email Perangkat Desa *</label>
+          <input type="email" id="login-email" required placeholder="admin.kaligiri@desa.id"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:outline-none text-sm">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Password *</label>
+          <input type="password" id="login-password" required placeholder="••••••••"
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:outline-none text-sm">
+        </div>
+
+        <p id="login-error" class="text-xs text-rose-600 font-medium hidden"></p>
+
+        <button type="submit" id="btn-login"
+          class="w-full bg-emerald-900 hover:bg-emerald-950 disabled:bg-slate-400 text-white font-bold py-3 px-4 rounded-xl shadow transition cursor-pointer">
+          Masuk ke Panel Admin GIRILOKA
+        </button>
+      </form>
+    </section>
+
+    <!-- Dashboard Admin Desa -->
+    <section id="dashboard-section" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Daftar Pengajuan Surat • GIRILOKA Desa Kaligiri</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Menunggu verifikasi: <span id="count-menunggu" class="font-bold text-amber-700">0</span> •
+            Diproses / TTD Kades: <span id="count-diproses" class="font-bold text-blue-700">0</span>
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <select id="filter-status" onchange="renderAdminTable()" class="border border-slate-300 rounded-xl px-3.5 py-2 text-sm bg-white font-medium">
+            <option value="ALL">Semua Status</option>
+            <option value="Menunggu">Menunggu Verifikasi</option>
+            <option value="Diproses">Sedang Diproses</option>
+            <option value="Selesai">Selesai / Siap Unduh</option>
+            <option value="Ditolak">Ditolak</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-600 text-xs uppercase tracking-wider border-b">
+                <th class="p-4">Tanggal & No. Reg</th>
+                <th class="p-4">Pemohon</th>
+                <th class="p-4">Jenis Surat, Lampiran & Catatan</th>
+                <th class="p-4">Status</th>
+                <th class="p-4 text-right">Aksi Perangkat Desa</th>
+              </tr>
+            </thead>
+            <tbody id="admin-table-body" class="divide-y divide-slate-200 text-sm">
+              <tr><td colspan="5" class="p-8 text-center text-slate-400">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Modal Catatan Verifikasi Saat Proses -->
+  <div id="modal-proses" class="fixed inset-0 bg-slate-950/65 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden border border-slate-200">
+      <div class="p-4 border-b flex items-center justify-between bg-emerald-950 text-white">
+        <div>
+          <h3 class="font-bold text-sm">Proses & Kirim ke Kepala Desa</h3>
+          <p id="proses-modal-sub" class="text-[11px] text-emerald-200"></p>
+        </div>
+        <button onclick="closeProsesModal()" class="bg-white/15 hover:bg-white/25 text-white px-2.5 py-1 rounded-xl text-xs font-semibold cursor-pointer">
+          Tutup
+        </button>
+      </div>
+
+      <form id="form-proses-pengajuan" class="p-5 space-y-4">
+        <input type="hidden" id="proses-no-reg" />
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">
+            Catatan Verifikasi Perangkat Desa untuk Kepala Desa *
+          </label>
+          <textarea id="proses-catatan" rows="3" required
+            placeholder="Contoh: Berkas KTP & KK lengkap, warga berdomisili aktif di Dukuh Kaligiri RT 02/01, layak ditandatangani."
+            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:outline-none text-sm"></textarea>
+          <p class="text-[11px] text-slate-500 mt-1">Catatan ini akan tampil di halaman Kepala Desa sebagai bahan pertimbangan sebelum TTD.</p>
+        </div>
+
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeProsesModal()" class="px-4 py-2.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
+            Batal
+          </button>
+          <button type="submit" id="btn-submit-proses" class="px-4 py-2.5 rounded-xl text-xs font-extrabold bg-emerald-800 hover:bg-emerald-900 text-white cursor-pointer">
+            Simpan & Proses ke Kades
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Alasan Penolakan -->
+  <div id="modal-tolak" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden">
+      <div class="p-4 border-b flex items-center justify-between bg-rose-50">
+        <div>
+          <h3 class="font-bold text-rose-900">Tolak Pengajuan Surat • GIRILOKA</h3>
+          <p id="tolak-modal-sub" class="text-xs text-rose-700"></p>
+        </div>
+        <button onclick="closeTolakModal()" class="bg-white hover:bg-rose-100 text-rose-800 border border-rose-200 px-2.5 py-1 rounded-lg text-xs font-medium cursor-pointer">
+          Tutup
+        </button>
+      </div>
+
+      <form id="form-tolak-pengajuan" class="p-5 space-y-4">
+        <input type="hidden" id="tolak-no-reg" />
+        <div>
+          <label class="block text-sm font-medium text-slate-700 mb-1">Alasan Penolakan / Berkas Kurang Lengkap *</label>
+          <textarea id="tolak-alasan" rows="3" required placeholder="Contoh: Foto KTP buram atau belum melampirkan fotokopi KK."
+            class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-rose-500 focus:outline-none text-sm"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-2">
+          <button type="button" onclick="closeTolakModal()" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
+            Batal
+          </button>
+          <button type="submit" id="btn-submit-tolak" class="px-4 py-2 rounded-lg text-sm font-medium bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">
+            Simpan Penolakan
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Pratinjau Lampiran -->
+  <div id="modal-lampiran" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="p-4 border-b flex items-center justify-between bg-slate-50">
+        <div>
+          <h3 id="lampiran-modal-title" class="font-bold text-slate-800">Lampiran Persyaratan Pemohon</h3>
+          <p id="lampiran-modal-sub" class="text-xs text-slate-500"></p>
+        </div>
+        <button onclick="closeLampiranModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-lg text-sm font-medium">
+          Tutup
+        </button>
+      </div>
+      <div id="lampiran-modal-body" class="p-6 overflow-y-auto space-y-4 bg-slate-100"></div>
+    </div>
+  </div>
+
+  <!-- Modal Pratinjau & Cetak Surat -->
+  <div id="modal-surat" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl">
+      <div class="p-4 border-b flex items-center justify-between bg-slate-50 rounded-t-2xl no-print">
+        <h3 class="font-bold text-slate-800">Pratinjau Dokumen Surat Resmi Desa Kaligiri</h3>
+        <div class="flex gap-2">
+          <button onclick="window.print()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5">
+            🖨️ Cetak / Simpan PDF
+          </button>
+          <button onclick="closeSuratModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-lg text-sm font-medium">
+            Tutup
+          </button>
+        </div>
+      </div>
+
+      <div id="print-area" class="p-8 overflow-y-auto text-slate-900 font-serif leading-relaxed">
+        <div class="text-center border-b-4 border-double border-slate-900 pb-4 mb-6">
+          <p class="text-sm font-bold uppercase tracking-wider">Pemerintah Kabupaten Brebes</p>
+          <p class="text-sm font-bold uppercase tracking-wider">Kecamatan Sirampog</p>
+          <h2 class="text-xl font-bold uppercase tracking-widest mt-1">Kantor Kepala Desa Kaligiri</h2>
+          <p class="text-xs italic mt-1">Jl. Raya Kaligiri, Kec. Sirampog, Kab. Brebes, Jawa Tengah 52272 | Email: pemdes.kaligiri@brebeskab.go.id</p>
+        </div>
+
+        <div class="text-center mb-6">
+          <h3 id="doc-judul" class="text-base font-bold uppercase underline">SURAT PENGANTAR</h3>
+          <p class="text-sm">Nomor: <span id="doc-nomor">470 / 001 / KL-SRP / XII / 2026</span></p>
+        </div>
+
+        <p class="text-sm mb-4 text-justify">
+          Yang bertanda tangan di bawah ini Kepala Desa Kaligiri, Kecamatan Sirampog, Kabupaten Brebes, menerangkan dengan sebenarnya bahwa:
+        </p>
+
+        <table class="w-full text-sm mb-5 ml-4">
+          <tr>
+            <td class="w-48 py-1">Nama Lengkap</td>
+            <td class="w-4">:</td>
+            <td id="doc-nama" class="font-bold"></td>
+          </tr>
+          <tr>
+            <td class="py-1">NIK</td>
+            <td>:</td>
+            <td id="doc-nik"></td>
+          </tr>
+          <tr>
+            <td class="py-1">Tempat, Tanggal Lahir</td>
+            <td>:</td>
+            <td id="doc-ttl"></td>
+          </tr>
+          <tr>
+            <td class="py-1">Alamat</td>
+            <td>:</td>
+            <td id="doc-alamat"></td>
+          </tr>
+          <tr>
+            <td class="py-1">Keperluan</td>
+            <td>:</td>
+            <td id="doc-keperluan"></td>
+          </tr>
+        </table>
+
+        <p class="text-sm mb-8 text-justify">
+          Orang tersebut di atas adalah benar-benar warga penduduk Desa Kaligiri, Kecamatan Sirampog, Kabupaten Brebes, dan berkas persyaratan telah diverifikasi melalui GIRILOKA. Demikian surat pengantar/keterangan ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.
+        </p>
+
+        <div class="flex justify-end mt-10">
+          <div class="text-center w-64 text-sm">
+            <p>Kaligiri, <span id="doc-tanggal"></span></p>
+            <p class="font-bold mb-2">Kepala Desa Kaligiri</p>
+
+            <div class="my-2 p-2.5 border border-emerald-700 rounded bg-emerald-50/60 text-emerald-900 text-xs inline-flex flex-col items-center gap-1.5">
+              <canvas id="doc-qrcode" width="92" height="92" class="bg-white p-1.5 rounded border border-emerald-200"></canvas>
+              <div class="font-semibold leading-tight">✓ Ditandatangani secara elektronik</div>
+              <div class="font-mono text-[10px]" id="doc-hash">TTE-GIRILOKA-2026</div>
+            </div>
+
+            <p id="doc-nama-kades" class="font-bold underline mt-1">KEPALA DESA KALIGIRI</p>
+            <p class="text-xs">Kec. Sirampog, Kab. Brebes</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 mt-auto">
+    &copy; 2026 GIRILOKA (Kaligiri Layanan Online & Administrasi) — Pemerintah Desa Kaligiri, Kec. Sirampog
+  </footer>
+
+  <script>
+    const SUPABASE_URL = 'https://qykrvxrvqsaffdkeybjv.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_o5zYkcV-lq2Ulokh3d1-wQ_Azp8cjEA';
+
+    const isConfigured =
+      !SUPABASE_URL.includes('YOUR_PROJECT_REF') &&
+      !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY');
+
+    const supabaseClient = isConfigured
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    let currentSession = null;
+    let submissionsCache = [];
+    let hasInitialSnapshot = false;
+    let notifItems = [];
+    let unreadNotifCount = 0;
+
+    const toastAlert = Swal.mixin({
+      toast: true,
+      position: 'top-end',
+      showConfirmButton: false,
+      timer: 4500,
+      timerProgressBar: true
+    });
+
+    function playChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.16);
+      } catch (_) {}
+    }
+
+    function removeNotifByNoReg(noReg) {
+      if (!noReg) return;
+      notifItems = notifItems.filter(n => n.noReg !== noReg);
+      if (notifItems.length === 0) {
+        unreadNotifCount = 0;
+      }
+      renderNotifFeed();
+    }
+
+    function syncNotifsWithSubmissions(list) {
+      const activeByReg = new Map(list.map(i => [i.no_reg, i]));
+      notifItems = notifItems.filter(n => {
+        if (!n.noReg) return true;
+        const row = activeByReg.get(n.noReg);
+        return Boolean(row && row.status !== 'Selesai');
+      });
+      if (notifItems.length === 0) {
+        unreadNotifCount = 0;
+      }
+      renderNotifFeed();
+    }
+
+    // Hanya memunculkan notifikasi & alert jika status surat belum Selesai
+    function pushNotif(type, title, detail, noReg = '', status = '') {
+      if (status === 'Selesai') {
+        removeNotifByNoReg(noReg);
+        return;
+      }
+
+      const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      notifItems = notifItems.filter(n => !(n.noReg && n.noReg === noReg && n.type === type));
+      notifItems.unshift({ type, title, detail, noReg, timeStr });
+      notifItems = notifItems.slice(0, 20);
+      unreadNotifCount++;
+      renderNotifFeed();
+      playChime();
+
+      toastAlert.fire({
+        icon: type === 'TTD' ? 'success' : 'info',
+        title,
+        text: detail
+      });
+    }
+
+    function renderNotifFeed() {
+      const box = document.getElementById('notif-center-box');
+      const listEl = document.getElementById('notif-feed-list');
+      const badgeEl = document.getElementById('notif-unread-badge');
+
+      if (!currentSession) {
+        box.classList.add('hidden');
+        return;
+      }
+
+      box.classList.remove('hidden');
+
+      if (unreadNotifCount > 0 && notifItems.length > 0) {
+        badgeEl.textContent = `${unreadNotifCount} Baru`;
+        badgeEl.classList.remove('hidden');
+      } else {
+        badgeEl.classList.add('hidden');
+      }
+
+      if (notifItems.length === 0) {
+        listEl.innerHTML = `<div class="text-slate-400 py-1">Tidak ada notifikasi surat yang belum selesai.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = notifItems.map(n => {
+        const isTtd = n.type === 'TTD';
+        const rowStyle = isTtd
+          ? 'bg-emerald-50 border-emerald-200 text-emerald-950'
+          : 'bg-amber-50 border-amber-200 text-amber-950';
+        const actionBtn = n.noReg
+          ? `<button onclick="markNotifRead(); fetchSubmissions();" class="underline font-bold ${isTtd ? 'text-emerald-800' : 'text-amber-900'} cursor-pointer shrink-0">Cek</button>`
+          : '';
+
+        return `
+          <div class="p-2.5 rounded-xl border ${rowStyle} flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="font-bold truncate">${isTtd ? '✍️' : '📩'} ${escapeHtml(n.title)} <span class="font-normal text-[11px] opacity-75">(${escapeHtml(n.timeStr)})</span></div>
+              <div class="text-[11px] truncate opacity-90">${escapeHtml(n.detail)}</div>
+            </div>
+            ${actionBtn}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function markNotifRead() {
+      unreadNotifCount = 0;
+      renderNotifFeed();
+    }
+
+    function clearNotifFeed() {
+      notifItems = [];
+      unreadNotifCount = 0;
+      renderNotifFeed();
+    }
+
+    function setBannerState(type, message) {
+      const banner = document.getElementById('admin-status-banner');
+      const textEl = document.getElementById('admin-status-text');
+      textEl.textContent = message;
+
+      if (type === 'ok') {
+        banner.className = 'px-4 py-2.5 rounded-2xl border text-xs flex flex-wrap items-center justify-between gap-2 bg-emerald-50 border-emerald-200 text-emerald-900';
+      } else if (type === 'error') {
+        banner.className = 'px-4 py-2.5 rounded-2xl border text-xs flex flex-wrap items-center justify-between gap-2 bg-rose-50 border-rose-200 text-rose-900';
+      } else {
+        banner.className = 'px-4 py-2.5 rounded-2xl border text-xs flex flex-wrap items-center justify-between gap-2 bg-amber-50 border-amber-200 text-amber-900';
+      }
+    }
+
+    function updateAuthSections() {
+      const sessionBox = document.getElementById('admin-session-box');
+      const emailLabel = document.getElementById('admin-email-label');
+      const loginSec = document.getElementById('login-section');
+      const dashSec = document.getElementById('dashboard-section');
+
+      if (currentSession && currentSession.user) {
+        sessionBox.classList.remove('hidden');
+        sessionBox.classList.add('flex');
+        emailLabel.textContent = currentSession.user.email || 'Admin GIRILOKA';
+        loginSec.classList.add('hidden');
+        dashSec.classList.remove('hidden');
+        renderNotifFeed();
+        fetchSubmissions();
+      } else {
+        sessionBox.classList.add('hidden');
+        sessionBox.classList.remove('flex');
+        emailLabel.textContent = '';
+        loginSec.classList.remove('hidden');
+        dashSec.classList.add('hidden');
+        submissionsCache = [];
+        hasInitialSnapshot = false;
+        document.getElementById('count-menunggu').textContent = '0';
+        document.getElementById('count-diproses').textContent = '0';
+        renderNotifFeed();
+        setBannerState('warn', 'Silakan login menggunakan akun perangkat desa untuk mengakses GIRILOKA Panel Admin.');
+      }
+    }
+
+    document.getElementById('form-login').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      const errEl = document.getElementById('login-error');
+      errEl.classList.add('hidden');
+      errEl.textContent = '';
+
+      if (!isConfigured) {
+        errEl.textContent = 'Konfigurasi Supabase belum diisi pada admin.html.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const btn = document.getElementById('btn-login');
+
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa kredensial...';
+
+      try {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) throw new Error(error.message);
+
+        currentSession = data.session;
+        updateAuthSections();
+        this.reset();
+      } catch (err) {
+        errEl.textContent = `Login gagal: ${err.message}`;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk ke Panel Admin GIRILOKA';
+      }
+    });
+
+    async function logoutAdmin() {
+      if (!supabaseClient) return;
+      await supabaseClient.auth.signOut();
+      currentSession = null;
+      updateAuthSections();
+    }
+
+    function isSudahDiTtdKades(item) {
+      return Boolean(item && (item.kode_tte || item.ttd_kades || item.status_ttd === 'Sudah TTD'));
+    }
+
+    async function fetchSubmissions() {
+      if (!isConfigured) {
+        setBannerState('warn', 'Isi SUPABASE_URL dan SUPABASE_ANON_KEY pada admin.html.');
+        return;
+      }
+
+      if (!currentSession) {
+        setBannerState('warn', 'Anda belum login ke GIRILOKA Panel Admin.');
+        return;
+      }
+
+      const oldMap = new Map(submissionsCache.map(i => [i.no_reg, i]));
+
+      const { data, error } = await supabaseClient
+        .from('pengajuan_surat')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        setBannerState('error', `Gagal memuat data: ${error.message}`);
+        return;
+      }
+
+      const nextList = (data || []).map(row => ({
+        ...row,
+        id: row.no_reg,
+        lampiran: Array.isArray(row.lampiran) ? row.lampiran : []
+      }));
+
+      if (hasInitialSnapshot) {
+        nextList.forEach(item => {
+          if (item.status === 'Selesai') {
+            removeNotifByNoReg(item.no_reg);
+            return;
+          }
+
+          const prev = oldMap.get(item.no_reg);
+          if (!prev) {
+            pushNotif(
+              'NEW',
+              `Pengajuan Surat Baru (${item.no_reg})`,
+              `${item.nama} mengajukan ${item.jenis_surat}`,
+              item.no_reg,
+              item.status
+            );
+          } else {
+            const newlySigned = !isSudahDiTtdKades(prev) && isSudahDiTtdKades(item);
+            if (newlySigned) {
+              const penanda = item.nama_kades || 'Kepala Desa';
+              pushNotif(
+                'TTD',
+                `Sudah Di-TTD Kades (${item.no_reg})`,
+                `${item.jenis_surat} — ${item.nama} di-TTD oleh ${penanda}. Siap diterbitkan.`,
+                item.no_reg,
+                item.status
+              );
+            }
+          }
+        });
+      } else {
+        hasInitialSnapshot = true;
+      }
+
+      submissionsCache = nextList;
+      syncNotifsWithSubmissions(submissionsCache);
+
+      const pendingCount = submissionsCache.filter(i => i.status === 'Menunggu').length;
+      const diprosesCount = submissionsCache.filter(i => i.status === 'Diproses').length;
+      document.getElementById('count-menunggu').textContent = pendingCount;
+      document.getElementById('count-diproses').textContent = diprosesCount;
+      setBannerState('ok', `GIRILOKA terhubung • Admin: ${currentSession.user.email} • ${submissionsCache.length} pengajuan.`);
+      renderAdminTable();
+    }
+
+    function subscribeRealtime() {
+      if (!isConfigured) return;
+
+      supabaseClient
+        .channel('giriloka-admin-realtime')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'pengajuan_surat' },
+          (payload) => {
+            if (!currentSession) return;
+            if (payload.eventType === 'INSERT' && payload.new) {
+              if (payload.new.status !== 'Selesai') {
+                pushNotif(
+                  'NEW',
+                  `Pengajuan Baru: ${payload.new.jenis_surat || 'Surat'}`,
+                  `${payload.new.nama || 'Warga'} (${payload.new.no_reg || ''})`,
+                  payload.new.no_reg || '',
+                  payload.new.status || ''
+                );
+              }
+            } else if (payload.eventType === 'UPDATE' && payload.new) {
+              const row = payload.new;
+              if (row.status === 'Selesai') {
+                removeNotifByNoReg(row.no_reg || '');
+              } else if (isSudahDiTtdKades(row)) {
+                pushNotif(
+                  'TTD',
+                  `Sudah Di-TTD Kades: ${row.no_reg || ''}`,
+                  `${row.nama || ''} • ${row.jenis_surat || ''} siap diterbitkan & dikirim WA`,
+                  row.no_reg || '',
+                  row.status || ''
+                );
+              }
+            } else if (payload.eventType === 'DELETE' && payload.old) {
+              removeNotifByNoReg(payload.old.no_reg || '');
+            }
+            fetchSubmissions();
+          }
+        )
+        .subscribe();
+    }
+
+    function getStatusBadge(status, item = null) {
+      const signed = isSudahDiTtdKades(item);
+
+      switch (status) {
+        case 'Selesai':
+          return `
+            <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-2.5 py-1 rounded-full inline-block">
+              ✓ Selesai / Siap Unduh
+            </span>
+            ${signed ? '<div class="mt-1"><span class="bg-teal-100 text-teal-900 text-[10px] font-bold px-2 py-0.5 rounded-full">✍️ Sudah Di-TTD Kades</span></div>' : ''}
+          `;
+        case 'Diproses':
+          if (signed) {
+            return `
+              <span class="bg-teal-100 text-teal-900 text-xs font-bold px-2.5 py-1 rounded-full inline-block">
+                ✍️ Sudah Di-TTD Kades
+              </span>
+              <div class="mt-1 text-[10px] font-semibold text-emerald-800">Siap diterbitkan perangkat desa</div>
+            `;
+          }
+          return `
+            <span class="bg-blue-100 text-blue-800 text-xs font-bold px-2.5 py-1 rounded-full inline-block">
+              ⏳ Diproses • Menunggu TTD Kades
+            </span>
+          `;
+        case 'Ditolak':
+          return `
+            <span class="bg-rose-100 text-rose-800 text-xs font-bold px-2.5 py-1 rounded-full inline-block">
+              ✕ Ditolak
+            </span>
+          `;
+        default:
+          return `
+            <span class="bg-amber-100 text-amber-800 text-xs font-bold px-2.5 py-1 rounded-full inline-block">
+              🕒 Menunggu Verifikasi
+            </span>
+          `;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderAdminTable() {
+      const tbody = document.getElementById('admin-table-body');
+      const filter = document.getElementById('filter-status').value;
+      let list = submissionsCache;
+
+      if (filter !== 'ALL') {
+        list = list.filter(item => item.status === filter);
+      }
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-400">Tidak ada data pengajuan pada kategori ini.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(item => {
+        const jmlLampiran = item.lampiran ? item.lampiran.length : 0;
+        const signed = isSudahDiTtdKades(item);
+
+        const catatanAdminHtml = item.catatan_admin
+          ? `<div class="mt-1.5 p-2 rounded-lg bg-blue-50 border border-blue-200 text-xs text-blue-950">
+               <span class="font-bold">Catatan Admin:</span> ${escapeHtml(item.catatan_admin)}
+             </div>`
+          : '';
+
+        const alasanHtml = item.status === 'Ditolak' && item.alasan_penolakan
+          ? `<div class="mt-1.5 p-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800">
+               <span class="font-bold">Alasan:</span> ${escapeHtml(item.alasan_penolakan)}
+             </div>`
+          : '';
+
+        const showProsesBtn = item.status !== 'Diproses' && item.status !== 'Selesai';
+        const showSelesaiBtn = item.status !== 'Selesai';
+		const showTolakBtn = item.status !== 'Ditolak' && item.status !== 'Selesai';
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition ${signed && item.status === 'Diproses' ? 'bg-teal-50/35' : ''}">
+            <td class="p-4 align-top">
+              <div class="font-mono font-bold text-xs text-slate-800">${escapeHtml(item.id)}</div>
+              <div class="text-xs text-slate-500 mt-0.5">${escapeHtml(item.tanggal)}</div>
+            </td>
+            <td class="p-4 align-top">
+              <div class="font-bold text-slate-900">${escapeHtml(item.nama)}</div>
+              <div class="text-xs text-slate-500">NIK: ${escapeHtml(item.nik)}</div>
+              <div class="text-xs text-slate-500">WA: ${escapeHtml(item.wa)}</div>
+            </td>
+            <td class="p-4 align-top max-w-xs">
+              <div class="font-bold text-emerald-950">${escapeHtml(item.jenis_surat)}</div>
+              <div class="text-xs text-slate-600 mt-1">${escapeHtml(item.keperluan)}</div>
+              <button onclick="openLampiranModal('${escapeHtml(item.id)}')" class="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-900 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg cursor-pointer">
+                📎 Lihat Lampiran (${jmlLampiran})
+              </button>
+              ${catatanAdminHtml}
+            </td>
+            <td class="p-4 align-top max-w-xs">
+              ${getStatusBadge(item.status, item)}
+              ${item.status === 'Selesai' ? `<div class="text-[11px] font-mono text-slate-500 mt-1">${escapeHtml(item.nomor_surat)}</div>` : ''}
+              ${alasanHtml}
+            </td>
+            <td class="p-4 align-top text-right">
+              <div class="flex flex-wrap justify-end gap-1.5">
+                ${showProsesBtn ? `
+                  <button onclick="openProsesModal('${escapeHtml(item.id)}')" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer shadow-2xs">
+                    ⏳ Proses
+                  </button>
+                ` : ''}
+
+                ${showSelesaiBtn ? `
+                  <button onclick="updateStatus('${escapeHtml(item.id)}', 'Selesai')" class="bg-emerald-800 hover:bg-emerald-900 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer shadow-2xs">
+                    ✓ Selesaikan & Terbitkan
+                  </button>
+                ` : `
+                  <button onclick="openSuratModal('${escapeHtml(item.id)}')" class="bg-slate-800 hover:bg-slate-900 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer">
+                    📄 Lihat PDF
+                  </button>
+                `}
+
+                ${showTolakBtn ? `
+                  <button onclick="openTolakModal('${escapeHtml(item.id)}')" class="bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer">
+                    ✕ Tolak
+                  </button>
+                ` : ''}
+
+                <button onclick="kirimWhatsApp('${escapeHtml(item.id)}')" class="bg-green-600 hover:bg-green-700 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer">
+                  💬 Kirim WA
+                </button>
+
+                <button onclick="hapusPengajuan('${escapeHtml(item.id)}')" class="bg-slate-100 hover:bg-rose-600 text-slate-700 hover:text-white border border-slate-300 hover:border-rose-600 px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer">
+                  🗑️ Hapus
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function hapusPengajuan(id) {
+      if (!currentSession) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Akses Terbatas',
+          text: 'Silakan login terlebih dahulu sebagai perangkat desa.',
+          confirmButtonColor: '#047857'
+        });
+        return;
+      }
+
+      const item = submissionsCache.find(i => i.id === id);
+      if (!item) return;
+
+      const confirmRes = await Swal.fire({
+        icon: 'warning',
+        title: 'Hapus Pengajuan?',
+        html: `Hapus permanen data pengajuan <strong>${escapeHtml(item.jenis_surat)}</strong> atas nama <strong>${escapeHtml(item.nama)}</strong> (<strong>${escapeHtml(id)}</strong>)?`,
+        showCancelButton: true,
+        confirmButtonText: 'Ya, Hapus',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: '#e11d48'
+      });
+
+      if (!confirmRes.isConfirmed) return;
+
+      const { error } = await supabaseClient
+        .from('pengajuan_surat')
+        .delete()
+        .eq('no_reg', id);
+
+      if (error) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Gagal Menghapus Data',
+          text: error.message,
+          confirmButtonColor: '#047857'
+        });
+        return;
+      }
+
+      removeNotifByNoReg(id);
+      await fetchSubmissions();
+
+      Swal.fire({
+        icon: 'success',
+        title: 'Data Terhapus',
+        text: `Pengajuan ${id} berhasil dihapus.`,
+        confirmButtonColor: '#047857',
+        timer: 2000,
+        showConfirmButton: false
+      });
+    }
+
+    function openProsesModal(id) {
+      const item = submissionsCache.find(i => i.id === id);
+      if (!item) return;
+
+      document.getElementById('proses-no-reg').value = id;
+      document.getElementById('proses-modal-sub').textContent = `${item.id} • ${item.nama} (${item.jenis_surat})`;
+      document.getElementById('proses-catatan').value = item.catatan_admin || '';
+
+      const modal = document.getElementById('modal-proses');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeProsesModal() {
+      const modal = document.getElementById('modal-proses');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('form-proses-pengajuan').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      if (!currentSession) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Akses Terbatas',
+          text: 'Silakan login terlebih dahulu sebagai perangkat desa.',
+          confirmButtonColor: '#047857'
+        });
+        return;
+      }
+
+      const id = document.getElementById('proses-no-reg').value.trim();
+      const catatan = document.getElementById('proses-catatan').value.trim();
+      if (!catatan) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Catatan Wajib Diisi',
+          text: 'Mohon isi catatan verifikasi untuk pertimbangan Kepala Desa.',
+          confirmButtonColor: '#047857'
+        });
+        return;
+      }
+
+      const btn = document.getElementById('btn-submit-proses');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      try {
+        let { error } = await supabaseClient
+          .from('pengajuan_surat')
+          .update({
+            status: 'Diproses',
+            catatan_admin: catatan,
+            alasan_penolakan: null
+          })
+          .eq('no_reg', id);
+
+        if (error) {
+          const fallback = await supabaseClient
+            .from('pengajuan_surat')
+            .update({
+              status: 'Diproses',
+              alasan_penolakan: null
+            })
+            .eq('no_reg', id);
+          if (fallback.error) throw new Error(fallback.error.message);
+        }
+
+        closeProsesModal();
+        await fetchSubmissions();
+
+        Swal.fire({
+          icon: 'success',
+          title: 'Status Diproses',
+          text: `Pengajuan ${id} diproses dengan catatan untuk Kepala Desa.`,
+          confirmButtonColor: '#047857',
+          timer: 2200,
+          showConfirmButton: false
+        });
+      } catch (err) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Gagal Memproses',
+          text: err.message,
+          confirmButtonColor: '#047857'
+        });
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan & Proses ke Kades';
+      }
+    });
+
+    function openTolakModal(id) {
+      const item = submissionsCache.find(i => i.id === id);
+      if (!item) return;
+
+      document.getElementById('tolak-no-reg').value = id;
+      document.getElementById('tolak-modal-sub').textContent = `${item.id} • ${item.nama} (${item.jenis_surat})`;
+      document.getElementById('tolak-alasan').value = item.alasan_penolakan || '';
+
+      const modal = document.getElementById('modal-tolak');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTolakModal() {
+      const modal = document.getElementById('modal-tolak');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('form-tolak-pengajuan').addEventListener('submit', async function(e) {
+      e.preventDefault();
+      if (!currentSession) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Akses Terbatas',
+          text: 'Silakan login terlebih dahulu menggunakan akun perangkat desa.',
+          confirmButtonColor: '#047857'
+        });
+        return;
+      }
+
+      const id = document.getElementById('tolak-no-reg').value.trim();
+      const alasan = document.getElementById('tolak-alasan').value.trim();
+      if (!alasan) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Alasan Wajib Diisi',
+          text: 'Mohon tuliskan alasan penolakan atau berkas yang kurang lengkap.',
+          confirmButtonColor: '#047857'
+        });
+        return;
+      }
+
+      const btn = document.getElementById('btn-submit-tolak');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      try {
+        const { error } = await supabaseClient
+          .from('pengajuan_surat')
+          .update({
+            status: 'Ditolak',
+            nomor_surat: '-',
+            alasan_penolakan: alasan
+          })
+          .eq('no_reg', id);
+
+        if (error) throw new Error(error.message);
+
+        closeTolakModal();
+        await fetchSubmissions();
+
+        Swal.fire({
+          icon: 'success',
+          title: 'Status Diperbarui',
+          text: `Pengajuan ${id} ditandai sebagai Ditolak dan alasan telah disimpan.`,
+          confirmButtonColor: '#047857',
+          timer: 2200,
+          showConfirmButton: false
+        });
+      } catch (err) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Gagal Menyimpan Penolakan',
+          text: err.message,
+          confirmButtonColor: '#047857'
+        });
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Penolakan';
+      }
+    });
+
+    function openLampiranModal(id) {
+      const item = submissionsCache.find(i => i.id === id);
+      if (!item) return;
+
+      document.getElementById('lampiran-modal-title').textContent = `Lampiran Persyaratan — ${item.nama}`;
+      document.getElementById('lampiran-modal-sub').textContent = `${item.id} • ${item.jenis_surat}`;
+
+      const body = document.getElementById('lampiran-modal-body');
+      const files = item.lampiran || [];
+
+      if (files.length === 0) {
+        body.innerHTML = `<div class="bg-white p-6 rounded-lg text-center text-sm text-slate-500">Tidak ada berkas lampiran.</div>`;
+      } else {
+        body.innerHTML = files.map(f => `
+          <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-sm font-bold text-slate-800">${escapeHtml(f.label)}</span>
+              <a href="${escapeHtml(f.url)}" target="_blank" rel="noopener" class="text-xs font-semibold text-emerald-700 underline">Buka File Asli</a>
+            </div>
+            <img src="${escapeHtml(f.url)}" alt="${escapeHtml(f.label)}" class="w-full max-h-96 object-contain rounded-lg border bg-slate-50">
+            <div class="text-xs text-slate-500">${escapeHtml(f.name)}</div>
+          </div>
+        `).join('');
+      }
+
+      const modal = document.getElementById('modal-lampiran');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeLampiranModal() {
+      const modal = document.getElementById('modal-lampiran');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function updateStatus(id, newStatus) {
+      if (!currentSession) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Akses Terbatas',
+          text: 'Silakan login terlebih dahulu sebagai perangkat desa.',
+          confirmButtonColor: '#047857'
+        });
+        return;
+      }
+
+      const item = submissionsCache.find(i => i.id === id);
+      if (!item) return;
+
+      if (newStatus === 'Selesai') {
+        const confirmRes = await Swal.fire({
+          icon: 'question',
+          title: 'Terbitkan Surat?',
+          html: `Terbitkan surat <strong>${escapeHtml(item.jenis_surat)}</strong> untuk <strong>${escapeHtml(item.nama)}</strong> (${escapeHtml(id)})?`,
+          showCancelButton: true,
+          confirmButtonText: 'Ya, Terbitkan',
+          cancelButtonText: 'Batal',
+          confirmButtonColor: '#047857'
+        });
+        if (!confirmRes.isConfirmed) return;
+      }
+
+      let nomorSurat = item.nomor_surat;
+      if (newStatus === 'Selesai' && (!nomorSurat || nomorSurat === '-')) {
+        const randNum = String(Math.floor(100 + Math.random() * 899));
+        nomorSurat = `470 / ${randNum} / KL-SRP / XII / 2026`;
+      }
+
+      const basePayload = {
+        status: newStatus,
+        nomor_surat: nomorSurat
+      };
+
+      const payloadWithReason = newStatus !== 'Ditolak'
+        ? { ...basePayload, alasan_penolakan: null }
+        : basePayload;
+
+      let { error } = await supabaseClient
+        .from('pengajuan_surat')
+        .update(payloadWithReason)
+        .eq('no_reg', id);
+
+      if (error && String(error.message || '').includes('alasan_penolakan')) {
+        const retry = await supabaseClient
+          .from('pengajuan_surat')
+          .update(basePayload)
+          .eq('no_reg', id);
+        error = retry.error;
+      }
+
+      if (error) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Gagal Memperbarui Status',
+          text: error.message,
+          confirmButtonColor: '#047857'
+        });
+        return;
+      }
+
+      if (newStatus === 'Selesai') {
+        removeNotifByNoReg(id);
+      }
+
+      await fetchSubmissions();
+
+      Swal.fire({
+        icon: 'success',
+        title: 'Status Berhasil Diperbarui',
+        text: newStatus === 'Selesai'
+          ? `Surat diterbitkan dengan nomor: ${nomorSurat}`
+          : `Status pengajuan ${id} diubah menjadi ${newStatus}.`,
+        confirmButtonColor: '#047857',
+        timer: 2200,
+        showConfirmButton: false
+      });
+    }
+
+    function kirimWhatsApp(id) {
+      const item = submissionsCache.find(i => i.id === id);
+      if (!item) return;
+
+      let phone = item.wa.replace(/[^0-9]/g, '');
+      if (phone.startsWith('0')) {
+        phone = '62' + phone.slice(1);
+      }
+
+      let pesan = '';
+      if (item.status === 'Selesai') {
+        pesan = `Halo Sdr/i *${item.nama}*,\n\nPermohonan *${item.jenis_surat}* Anda (No. Reg: *${item.id}*) telah *SELESAI* diproses melalui *GIRILOKA (Kaligiri Layanan Online & Administrasi)* Pemerintah Desa Kaligiri, Kec. Sirampog dengan Nomor Surat: *${item.nomor_surat}*.\n\nSilakan cek status & cetak PDF surat Anda di Portal GIRILOKA menggunakan NIK dan No. Registrasi Anda, atau ambil fisik surat di Kantor Kepala Desa Kaligiri.\n\nTerima kasih.`;
+      } else if (item.status === 'Ditolak') {
+        const alasanText = item.alasan_penolakan || 'Berkas persyaratan belum memenuhi ketentuan.';
+        pesan = `Halo Sdr/i *${item.nama}*,\n\nMohon maaf, permohonan *${item.jenis_surat}* Anda (No. Reg: *${item.id}*) pada layanan *GIRILOKA Desa Kaligiri, Kec. Sirampog* berstatus *DITOLAK*.\n\n*Alasan:* ${alasanText}\n\nSilakan perbaiki berkas dan ajukan kembali melalui Portal GIRILOKA Desa Kaligiri.\n\nSalam,\nAdmin GIRILOKA Desa Kaligiri`;
+      } else {
+        pesan = `Halo Sdr/i *${item.nama}*,\n\nPermohonan *${item.jenis_surat}* Anda (No. Reg: *${item.id}*) pada layanan *GIRILOKA Desa Kaligiri, Kec. Sirampog* saat ini berstatus: *${item.status.toUpperCase()}*. Kami akan segera mengabari kembali setelah surat terbit.\n\nSalam,\nAdmin GIRILOKA Desa Kaligiri`;
+      }
+
+      const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(pesan)}`;
+      window.open(waUrl, '_blank');
+    }
+
+    function renderQrSurat(payloadText, hashText) {
+      const hashEl = document.getElementById('doc-hash');
+      const canvasEl = document.getElementById('doc-qrcode');
+      if (hashEl) hashEl.textContent = hashText;
+      if (!canvasEl) return;
+
+      const ctx = canvasEl.getContext('2d');
+      ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
+
+      if (typeof QRCode !== 'undefined') {
+        const tempDiv = document.createElement('div');
+        new QRCode(tempDiv, {
+          text: String(payloadText || hashText),
+          width: 80,
+          height: 80,
+          colorDark: '#064e3b',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.M
+        });
+        const innerCanvas = tempDiv.querySelector('canvas');
+        const img = tempDiv.querySelector('img');
+        if (innerCanvas) {
+          ctx.drawImage(innerCanvas, 6, 6, 80, 80);
+          return;
+        }
+        if (img) {
+          img.onload = () => {
+            ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
+            ctx.drawImage(img, 6, 6, 80, 80);
+          };
+          if (img.complete) {
+            ctx.drawImage(img, 6, 6, 80, 80);
+          }
+          return;
+        }
+      }
+
+      const fallbackImg = new Image();
+      fallbackImg.crossOrigin = 'anonymous';
+      fallbackImg.onload = () => {
+        ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
+        ctx.drawImage(fallbackImg, 6, 6, 80, 80);
+      };
+      fallbackImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(String(payloadText || hashText))}`;
+    }
+
+    function openSuratModal(id) {
+      const item = submissionsCache.find(i => i.id === id);
+      if (!item) return;
+
+      document.getElementById('doc-judul').textContent = item.jenis_surat.toUpperCase();
+      document.getElementById('doc-nomor').textContent = item.nomor_surat;
+      document.getElementById('doc-nama').textContent = item.nama;
+      document.getElementById('doc-nik').textContent = item.nik;
+      document.getElementById('doc-ttl').textContent = item.ttl;
+      document.getElementById('doc-alamat').textContent = item.alamat;
+      document.getElementById('doc-keperluan').textContent = item.keperluan;
+      document.getElementById('doc-tanggal').textContent = item.tanggal;
+      document.getElementById('doc-nama-kades').textContent = item.nama_kades || 'KEPALA DESA KALIGIRI';
+
+      const modal = document.getElementById('modal-surat');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const kodeTte = item.kode_tte || `TTE-GIRILOKA-${item.id}-VALID`;
+      const qrData = JSON.stringify({
+        no_reg: item.id,
+        nomor_surat: item.nomor_surat,
+        nik: item.nik,
+        nama: item.nama,
+        tte: kodeTte
+      });
+      renderQrSurat(qrData, kodeTte);
+    }
+
+    function closeSuratModal() {
+      const modal = document.getElementById('modal-surat');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    (async function init() {
+      if (!isConfigured) {
+        updateAuthSections();
+        return;
+      }
+
+      const { data } = await supabaseClient.auth.getSession();
+      currentSession = data.session || null;
+      updateAuthSections();
+
+      supabaseClient.auth.onAuthStateChange((_event, session) => {
+        currentSession = session || null;
+        updateAuthSections();
+      });
+
+      subscribeRealtime();
+    })();
+  </script>
+</body>
+</html>

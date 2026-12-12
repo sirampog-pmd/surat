@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GIRILOKA - Kaligiri Layanan Online & Administrasi | Kec. Sirampog</title>
+  <link rel="icon" type="image/svg+xml" href="https://kaligiri-maju.com/favicon.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-slide {
+      animation: fadeSlide 0.35s ease-out;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #print-area, #print-area * { visibility: visible; }
+      #print-area {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 20px;
+        background: white;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+  <script src="[https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js](https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js)"></script>
+  <script>
+  function renderQrSurat(payloadText, hashText) {
+  const hashEl = document.getElementById('doc-hash');
+  const canvasEl = document.getElementById('doc-qrcode');
+
+  if (hashEl) {
+    hashEl.textContent = hashText;
+  }
+  if (!canvasEl) return;
+
+  const ctx = canvasEl.getContext('2d');
+  ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
+
+  // 1. Coba pakai library QRCode jika sudah termuat
+  if (typeof QRCode !== 'undefined') {
+    const tempDiv = document.createElement('div');
+    new QRCode(tempDiv, {
+      text: String(payloadText || hashText),
+      width: 84,
+      height: 84,
+      colorDark: '#064e3b',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+
+    const img = tempDiv.querySelector('img');
+    const innerCanvas = tempDiv.querySelector('canvas');
+
+    if (innerCanvas) {
+      ctx.drawImage(innerCanvas, 4, 4, 84, 84);
+      return;
+    }
+    if (img) {
+      img.onload = () => {
+        ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
+        ctx.drawImage(img, 4, 4, 84, 84);
+      };
+      if (img.complete) {
+        ctx.drawImage(img, 4, 4, 84, 84);
+      }
+      return;
+    }
+  }
+
+  // 2. Fallback gambar QR online jika CDN qrcodejs tidak tersedia
+  const fallbackImg = new Image();
+  fallbackImg.crossOrigin = 'anonymous';
+  fallbackImg.onload = () => {
+    ctx.clearRect(0, 0, canvasEl.width, canvasEl.height);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
+    ctx.drawImage(fallbackImg, 4, 4, 84, 84);
+  };
+  fallbackImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(String(payloadText || hashText))}`;
+}
+  </script>
+  
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- ==================== SPLASHSCREEN SLIDER GIRILOKA ==================== -->
+  <div id="splashscreen" class="fixed inset-0 z-50 bg-gradient-to-br from-emerald-950 via-emerald-900 to-teal-900 text-white flex flex-col justify-between p-5 sm:p-8 transition-opacity duration-300">
+    <!-- Top Bar Splashscreen -->
+    <div class="max-w-4xl w-full mx-auto flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center text-lg">🏔️</div>
+        <div>
+          <div class="font-extrabold tracking-wide text-sm sm:text-base">GIRILOKA</div>
+          <div class="text-[11px] text-emerald-200">Desa Kaligiri • Kec. Sirampog</div>
+        </div>
+      </div>
+
+      <button onclick="closeSplashscreen()" class="text-xs font-semibold text-emerald-100 hover:text-white bg-white/10 hover:bg-white/20 px-3.5 py-1.5 rounded-full transition cursor-pointer">
+        Lewati Intro →
+      </button>
+    </div>
+
+    <!-- Area Konten Slide -->
+    <div class="max-w-3xl w-full mx-auto my-auto py-6">
+      <div id="splash-slide-container" class="bg-white/10 backdrop-blur-md border border-white/15 rounded-3xl p-6 sm:p-10 shadow-2xl text-center animate-slide">
+        <!-- Konten slide dirender dinamis lewat JS -->
+      </div>
+
+      <!-- Indikator Dots -->
+      <div id="splash-dots" class="flex items-center justify-center gap-2 mt-6"></div>
+    </div>
+
+    <!-- Navigasi Bawah Splashscreen -->
+    <div class="max-w-3xl w-full mx-auto flex items-center justify-between gap-3">
+      <button id="btn-prev-slide" onclick="prevSlide()" class="px-4 py-2.5 rounded-xl text-sm font-medium bg-white/10 hover:bg-white/20 text-white disabled:opacity-30 disabled:pointer-events-none transition cursor-pointer">
+        ← Sebelumnya
+      </button>
+
+      <span id="splash-step-label" class="text-xs text-emerald-200 font-medium">1 / 3</span>
+
+      <button id="btn-next-slide" onclick="nextSlide()" class="px-5 py-2.5 rounded-xl text-sm font-bold bg-amber-400 hover:bg-amber-300 text-slate-900 shadow-lg transition cursor-pointer">
+        Berikutnya →
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== NAVBAR WARGA ==================== -->
+  <header class="bg-emerald-800 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="bg-white text-emerald-800 p-2 rounded-lg font-bold text-xl">🏔️</div>
+        <div>
+          <h1 class="font-extrabold text-lg leading-tight tracking-wide">GIRILOKA</h1>
+          <p class="text-xs text-emerald-100">Kaligiri Layanan Online & Administrasi • Kec. Sirampog</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button onclick="openSplashscreen()" class="text-xs bg-emerald-700/80 hover:bg-emerald-700 text-emerald-50 px-3 py-2 rounded-lg font-medium transition cursor-pointer">
+          ℹ️ Panduan Layanan
+        </button>
+        <a href="admin.html" class="text-xs bg-emerald-950/60 hover:bg-emerald-950 text-emerald-100 px-3.5 py-2 rounded-lg font-medium transition">
+          Login Perangkat Desa →
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== KONTEN UTAMA ==================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-8 space-y-8">
+    <!-- Banner Info -->
+    <div class="bg-gradient-to-r from-emerald-700 to-teal-700 rounded-2xl p-6 text-white shadow-sm">
+      <span class="inline-block bg-white/15 text-emerald-50 text-xs font-semibold px-3 py-1 rounded-full mb-2">
+        GIRILOKA • Desa Kaligiri, Kec. Sirampog, Kab. Brebes
+      </span>
+      <h2 class="text-2xl font-bold mb-1">Kaligiri Layanan Online & Administrasi</h2>
+      <p class="text-emerald-50 text-sm max-w-2xl">
+        Urus surat pengantar dan surat keterangan desa dari rumah tanpa antre. Unggah berkas persyaratan, pantau verifikasi perangkat desa, lalu unduh PDF surat resmi Anda.
+      </p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+      <!-- Form Pengajuan Warga -->
+      <div class="lg:col-span-7 bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+        <h3 class="text-lg font-bold text-slate-800 border-b pb-3 mb-5">📝 Formulir Pengajuan & Lampiran Persyaratan</h3>
+
+        <form id="form-pengajuan" class="space-y-4">
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">NIK (16 Digit) *</label>
+              <input type="text" id="nik" maxlength="16" required placeholder="Contoh: 3329041205950001"
+                class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none text-sm">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap (Sesuai KTP) *</label>
+              <input type="text" id="nama" required placeholder="Contoh: Ahmad Fauzi"
+                class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none text-sm">
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Tempat, Tanggal Lahir *</label>
+              <input type="text" id="ttl" required placeholder="Contoh: Brebes, 12 Mei 1995"
+                class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none text-sm">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-slate-700 mb-1">Nomor WhatsApp Aktif *</label>
+              <input type="tel" id="wa" required placeholder="Contoh: 081234567890"
+                class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none text-sm">
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Alamat di Desa Kaligiri (Dukuh / RT / RW) *</label>
+            <input type="text" id="alamat" required placeholder="Contoh: Dukuh Kaligiri RT 003 / RW 002, Desa Kaligiri, Kec. Sirampog"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none text-sm">
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Jenis Surat Pengantar *</label>
+            <select id="jenis_surat" onchange="updateSyaratHint()" required
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none text-sm bg-white">
+              <option value="Surat Pengantar Pembuatan KTP / KK">Surat Pengantar Pembuatan KTP / KK</option>
+              <option value="Surat Keterangan Tidak Mampu (SKTM)">Surat Keterangan Tidak Mampu (SKTM)</option>
+              <option value="Surat Keterangan Domisili">Surat Keterangan Domisili</option>
+              <option value="Surat Keterangan Usaha (SKU)">Surat Keterangan Usaha (SKU)</option>
+              <option value="Surat Pengantar Nikah (N1-N4)">Surat Pengantar Nikah (N1-N4)</option>
+              <option value="Surat Pengantar SKCK">Surat Pengantar Pembuatan SKCK</option>
+            </select>
+            <div id="syarat-box" class="mt-2 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-900">
+              <span class="font-semibold">Berkas persyaratan yang disarankan:</span>
+              <span id="syarat-teks">Foto/scan KK asli/fotokopi (untuk KTP baru/perubahan) atau KTP lama (untuk perpanjangan/hilang).</span>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-sm font-medium text-slate-700 mb-1">Keperluan / Keterangan Tambahan *</label>
+            <textarea id="keperluan" rows="2" required placeholder="Contoh: Persyaratan beasiswa / bantuan pendidikan / administrasi bank"
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none text-sm"></textarea>
+          </div>
+
+          <!-- Lampiran Persyaratan -->
+          <div class="p-4 rounded-xl border border-dashed border-emerald-400 bg-emerald-50/40 space-y-3">
+            <div class="flex items-center justify-between">
+              <label class="block text-sm font-semibold text-slate-800">📎 Lampiran Persyaratan (Wajib Minimal 1 Berkas) *</label>
+              <span class="text-[11px] text-slate-500">JPG, PNG, WEBP (Maks. 3 MB/file)</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">1. Foto / Scan KTP *</label>
+                <input type="file" id="file-ktp" accept="image/*" required onchange="handleFileInput(this, 'ktp')"
+                  class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-emerald-100 file:text-emerald-800 hover:file:bg-emerald-200 cursor-pointer">
+                <p id="status-ktp" class="text-[11px] text-slate-500 mt-1">Belum ada file dipilih</p>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-slate-700 mb-1">2. Foto / Scan KK / Dokumen Pendukung</label>
+                <input type="file" id="file-pendukung" accept="image/*" onchange="handleFileInput(this, 'pendukung')"
+                  class="block w-full text-xs text-slate-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-slate-200 file:text-slate-800 hover:file:bg-slate-300 cursor-pointer">
+                <p id="status-pendukung" class="text-[11px] text-slate-500 mt-1">Opsional / sesuai jenis surat</p>
+              </div>
+            </div>
+
+            <div id="lampiran-preview" class="flex flex-wrap gap-3 pt-1"></div>
+          </div>
+
+          <button type="submit" id="btn-submit-form"
+            class="w-full bg-emerald-700 hover:bg-emerald-800 disabled:bg-slate-400 text-white font-semibold py-2.5 px-4 rounded-lg shadow transition cursor-pointer">
+            Kirim Permohonan via GIRILOKA
+          </button>
+        </form>
+      </div>
+
+      <!-- Pelacakan Status & Unduh Surat Warga via RPC -->
+      <div class="lg:col-span-5 space-y-6">
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-200">
+          <h3 class="text-lg font-bold text-slate-800 border-b pb-3 mb-4">🔍 Cek Status & Unduh Surat</h3>
+          <p class="text-xs text-slate-500 mb-3">
+            Masukkan <strong>NIK</strong> dan <strong>Nomor Registrasi</strong> (contoh: <span class="font-mono">KLG-2026-123</span>) untuk melihat status, alasan penolakan (jika ada), atau mengunduh surat yang telah selesai.
+          </p>
+
+          <form id="form-cek-status" class="space-y-2.5 mb-5">
+            <input type="text" id="search-nik" required maxlength="16" placeholder="16 digit NIK..."
+              class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+            <div class="flex gap-2">
+              <input type="text" id="search-noreg" required placeholder="No. Registrasi (contoh: KLG-2026-123)"
+                class="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm uppercase focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+              <button type="submit"
+                class="bg-slate-800 hover:bg-slate-900 text-white px-4 py-2 rounded-lg text-sm font-medium transition cursor-pointer">
+                Cek
+              </button>
+            </div>
+          </form>
+
+          <div id="warga-submissions" class="space-y-3 max-h-[540px] overflow-y-auto pr-1">
+            <div class="text-center py-8 text-slate-400 text-sm">Masukkan NIK & Nomor Registrasi untuk melihat status surat.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== MODAL PRATINJAU & CETAK SURAT ==================== -->
+  <div id="modal-surat" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
+    <div class="bg-white rounded-xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl">
+      <div class="p-4 border-b flex items-center justify-between bg-slate-50 rounded-t-xl no-print">
+        <h3 class="font-bold text-slate-800">Pratinjau Dokumen Surat Resmi Desa Kaligiri</h3>
+        <div class="flex gap-2">
+          <button onclick="window.print()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5">
+            🖨️ Cetak / Simpan PDF
+          </button>
+          <button onclick="closeSuratModal()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-lg text-sm font-medium">
+            Tutup
+          </button>
+        </div>
+      </div>
+
+      <div id="print-area" class="p-8 overflow-y-auto text-slate-900 font-serif leading-relaxed">
+        <div class="text-center border-b-4 border-double border-slate-900 pb-4 mb-6">
+          <p class="text-sm font-bold uppercase tracking-wider">Pemerintah Kabupaten Brebes</p>
+          <p class="text-sm font-bold uppercase tracking-wider">Kecamatan Sirampog</p>
+          <h2 class="text-xl font-bold uppercase tracking-widest mt-1">Kantor Kepala Desa Kaligiri</h2>
+          <p class="text-xs italic mt-1">Jl. Raya Kaligiri, Kec. Sirampog, Kab. Brebes, Jawa Tengah 52272 | Email: pemdes.kaligiri@brebeskab.go.id</p>
+        </div>
+
+        <div class="text-center mb-6">
+          <h3 id="doc-judul" class="text-base font-bold uppercase underline">SURAT PENGANTAR</h3>
+          <p class="text-sm">Nomor: <span id="doc-nomor">470 / 001 / KL-SRP / XII / 2026</span></p>
+        </div>
+
+        <p class="text-sm mb-4 text-justify">
+          Yang bertanda tangan di bawah ini Kepala Desa Kaligiri, Kecamatan Sirampog, Kabupaten Brebes, menerangkan dengan sebenarnya bahwa:
+        </p>
+
+        <table class="w-full text-sm mb-5 ml-4">
+          <tr>
+            <td class="w-48 py-1">Nama Lengkap</td>
+            <td class="w-4">:</td>
+            <td id="doc-nama" class="font-bold"></td>
+          </tr>
+          <tr>
+            <td class="py-1">NIK</td>
+            <td>:</td>
+            <td id="doc-nik"></td>
+          </tr>
+          <tr>
+            <td class="py-1">Tempat, Tanggal Lahir</td>
+            <td>:</td>
+            <td id="doc-ttl"></td>
+          </tr>
+          <tr>
+            <td class="py-1">Alamat</td>
+            <td>:</td>
+            <td id="doc-alamat"></td>
+          </tr>
+          <tr>
+            <td class="py-1">Keperluan</td>
+            <td>:</td>
+            <td id="doc-keperluan"></td>
+          </tr>
+        </table>
+
+        <p class="text-sm mb-8 text-justify">
+          Orang tersebut di atas adalah benar-benar warga penduduk Desa Kaligiri, Kecamatan Sirampog, Kabupaten Brebes, dan berkas persyaratan telah diverifikasi melalui GIRILOKA. Demikian surat pengantar/keterangan ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.
+        </p>
+
+        <div class="flex justify-end mt-10">
+          <div class="text-center w-64 text-sm">
+            <p>Kaligiri, <span id="doc-tanggal"></span></p>
+            <p class="font-bold mb-2">Kepala Desa Kaligiri</p>
+
+            <!--<div class="my-3 py-2 px-3 border border-emerald-700 rounded bg-emerald-50/60 text-emerald-900 text-xs inline-block">
+              ✓ Ditandatangani secara elektronik<br>
+              <span class="font-mono text-[10px]" id="doc-hash">TTE-GIRILOKA-2026</span>
+            </div>-->
+			<div class="my-2 p-2.5 border border-emerald-700 rounded bg-emerald-50/60 text-emerald-900 text-xs inline-flex flex-col items-center gap-1.5">
+			  <canvas id="doc-qrcode" width="92" height="92" class="bg-white p-1.5 rounded border border-emerald-200"></canvas>
+			  <div class="font-semibold leading-tight">✓ Ditandatangani secara elektronik</div>
+			  <div class="font-mono text-[10px]" id="doc-hash">TTE-GIRILOKA-2026</div>
+			</div>
+
+            <p class="font-bold underline mt-1">KEPALA DESA KALIGIRI</p>
+            <p class="text-xs">Kec. Sirampog, Kab. Brebes</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 mt-auto">
+    &copy; 2026 GIRILOKA — Pemerintah Desa Kaligiri, Kecamatan Sirampog, Kabupaten Brebes
+  </footer>
+
+  <!-- ==================== LOGIKA JAVASCRIPT ==================== -->
+  <script>
+    // ---------- 1. SPLASHSCREEN SLIDER ----------
+    const splashSlides = [
+      {
+        badge: 'Selamat Datang di GIRILOKA',
+        icon: '🏔️',
+        title: 'Kaligiri Layanan Online & Administrasi',
+        description: 'Portal pelayanan surat menyurat digital resmi untuk warga Desa Kaligiri, Kecamatan Sirampog, Kabupaten Brebes. Kini mengurus administrasi desa lebih mudah tanpa harus mengantre di balai desa.',
+        highlights: ['Akses 24 Jam dari HP', 'Tanpa Antre di Balai Desa', 'Gratis & Transparan']
+      },
+      {
+        badge: 'Jenis Layanan Surat',
+        icon: '📄',
+        title: 'Beragam Surat Pengantar & Keterangan',
+        description: 'Melayani pengajuan Surat Pengantar KTP/KK, SKTM, Surat Keterangan Domisili, Surat Keterangan Usaha (SKU), Pengantar Nikah (N1–N4), hingga Surat Pengantar SKCK.',
+        highlights: ['Unggah Foto KTP & KK', 'Panduan Syarat Otomatis', 'Verifikasi Perangkat Desa']
+      },
+      {
+        badge: 'Cepat & Terpantau',
+        icon: '📲',
+        title: 'Pantau Status, Unduh PDF & Notifikasi WA',
+        description: 'Setelah pengajuan dikirim, simpan Nomor Registrasi Anda. Cek status verifikasi kapan saja, terima kabar via WhatsApp, dan langsung unduh atau cetak PDF surat resmi yang sudah terbit.',
+        highlights: ['Nomor Registrasi Unik', 'Notifikasi WhatsApp', 'Unduh / Cetak PDF Resmi']
+      }
+    ];
+
+    let currentSlideIndex = 0;
+    let splashAutoTimer = null;
+
+    function renderSplashSlide() {
+      const slide = splashSlides[currentSlideIndex];
+      const container = document.getElementById('splash-slide-container');
+      const dotsContainer = document.getElementById('splash-dots');
+      const prevBtn = document.getElementById('btn-prev-slide');
+      const nextBtn = document.getElementById('btn-next-slide');
+      const stepLabel = document.getElementById('splash-step-label');
+
+      container.classList.remove('animate-slide');
+      void container.offsetWidth;
+      container.classList.add('animate-slide');
+
+      container.innerHTML = `
+        <span class="inline-block bg-amber-400/20 border border-amber-300/30 text-amber-200 text-xs font-semibold px-3.5 py-1 rounded-full mb-4">
+          ${slide.badge}
+        </span>
+        <div class="text-5xl sm:text-6xl mb-4">${slide.icon}</div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-3">${slide.title}</h2>
+        <p class="text-emerald-100 text-sm sm:text-base max-w-xl mx-auto leading-relaxed mb-6">
+          ${slide.description}
+        </p>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          ${slide.highlights.map(item => `
+            <span class="bg-white/10 border border-white/15 text-emerald-50 text-xs font-medium px-3 py-1.5 rounded-lg">
+              ✓ ${item}
+            </span>
+          `).join('')}
+        </div>
+      `;
+
+      dotsContainer.innerHTML = splashSlides.map((_, idx) => `
+        <button onclick="goToSlide(${idx})" aria-label="Slide ${idx + 1}"
+          class="h-2.5 rounded-full transition-all cursor-pointer ${idx === currentSlideIndex ? 'w-8 bg-amber-400' : 'w-2.5 bg-white/35 hover:bg-white/60'}">
+        </button>
+      `).join('');
+
+      prevBtn.disabled = currentSlideIndex === 0;
+      stepLabel.textContent = `${currentSlideIndex + 1} / ${splashSlides.length}`;
+
+      if (currentSlideIndex === splashSlides.length - 1) {
+        nextBtn.textContent = 'Mulai Ajukan Surat ✓';
+      } else {
+        nextBtn.textContent = 'Berikutnya →';
+      }
+    }
+
+    function nextSlide() {
+      if (currentSlideIndex < splashSlides.length - 1) {
+        currentSlideIndex++;
+        renderSplashSlide();
+        resetAutoSlideTimer();
+      } else {
+        closeSplashscreen();
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlideIndex > 0) {
+        currentSlideIndex--;
+        renderSplashSlide();
+        resetAutoSlideTimer();
+      }
+    }
+
+    function goToSlide(index) {
+      currentSlideIndex = index;
+      renderSplashSlide();
+      resetAutoSlideTimer();
+    }
+
+    function resetAutoSlideTimer() {
+      if (splashAutoTimer) clearInterval(splashAutoTimer);
+      splashAutoTimer = setInterval(() => {
+        if (currentSlideIndex < splashSlides.length - 1) {
+          currentSlideIndex++;
+          renderSplashSlide();
+        } else {
+          clearInterval(splashAutoTimer);
+        }
+      }, 6000);
+    }
+
+    function closeSplashscreen() {
+      if (splashAutoTimer) clearInterval(splashAutoTimer);
+      const splash = document.getElementById('splashscreen');
+      splash.classList.add('opacity-0', 'pointer-events-none');
+      setTimeout(() => {
+        splash.classList.add('hidden');
+      }, 300);
+    }
+
+    function openSplashscreen() {
+      currentSlideIndex = 0;
+      const splash = document.getElementById('splashscreen');
+      splash.classList.remove('hidden', 'opacity-0', 'pointer-events-none');
+      renderSplashSlide();
+      resetAutoSlideTimer();
+    }
+
+    // ---------- 2. KONFIGURASI SUPABASE & FORM WARGA ----------
+    const SUPABASE_URL = 'https://qykrvxrvqsaffdkeybjv.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_o5zYkcV-lq2Ulokh3d1-wQ_Azp8cjEA';
+    const STORAGE_BUCKET = 'lampiran-surat';
+
+    const isConfigured =
+      !SUPABASE_URL.includes('YOUR_PROJECT_REF') &&
+      !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_PUBLISHABLE_OR_ANON_KEY');
+
+    const supabaseClient = isConfigured
+      ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+      : null;
+
+    let wargaResultsCache = [];
+    let currentFiles = {
+      ktp: { file: null, previewUrl: null },
+      pendukung: { file: null, previewUrl: null }
+    };
+
+    const syaratMap = {
+      'Surat Pengantar Pembuatan KTP / KK': 'Foto/scan KK asli/fotokopi (untuk KTP baru/perubahan) atau KTP lama (untuk perpanjangan/hilang).',
+      'Surat Keterangan Tidak Mampu (SKTM)': 'Foto/scan KTP pemohon, Kartu Keluarga (KK), dan foto kondisi rumah/dokumen pendukung.',
+      'Surat Keterangan Domisili': 'Foto/scan KTP pemohon, Kartu Keluarga (KK), serta surat keterangan RT/RW atau bukti tempat tinggal.',
+      'Surat Keterangan Usaha (SKU)': 'Foto/scan KTP pemohon, Kartu Keluarga (KK), dan foto tempat/kegiatan usaha di Desa Kaligiri.',
+      'Surat Pengantar Nikah (N1-N4)': 'Foto/scan KTP calon pengantin & orang tua, Kartu Keluarga (KK), dan akta kelahiran/ijazah.',
+      'Surat Pengantar SKCK': 'Foto/scan KTP pemohon dan Kartu Keluarga (KK).'
+    };
+
+    function updateSyaratHint() {
+      const jenis = document.getElementById('jenis_surat').value;
+      document.getElementById('syarat-teks').textContent = syaratMap[jenis] || 'Foto/scan KTP dan Kartu Keluarga (KK).';
+    }
+
+    function handleFileInput(input, slot) {
+      const file = input.files[0];
+      const statusEl = document.getElementById(`status-${slot}`);
+
+      if (currentFiles[slot].previewUrl) {
+        URL.revokeObjectURL(currentFiles[slot].previewUrl);
+      }
+
+      if (!file) {
+        currentFiles[slot] = { file: null, previewUrl: null };
+        statusEl.textContent = slot === 'ktp' ? 'Belum ada file dipilih' : 'Opsional / sesuai jenis surat';
+        statusEl.className = 'text-[11px] text-slate-500 mt-1';
+        renderAttachmentPreview();
+        return;
+      }
+
+      const maxBytes = 3 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Ukuran Berkas Terlalu Besar',
+          text: 'Ukuran maksimal setiap berkas lampiran adalah 3 MB.',
+          confirmButtonColor: '#047857'
+        });
+        input.value = '';
+        currentFiles[slot] = { file: null, previewUrl: null };
+        statusEl.textContent = 'File terlalu besar (maks. 3 MB)';
+        statusEl.className = 'text-[11px] text-rose-600 mt-1';
+        renderAttachmentPreview();
+        return;
+      }
+
+      const previewUrl = URL.createObjectURL(file);
+      currentFiles[slot] = { file, previewUrl };
+      statusEl.textContent = `✓ Siap diunggah: ${file.name}`;
+      statusEl.className = 'text-[11px] text-emerald-700 font-medium mt-1';
+      renderAttachmentPreview();
+    }
+
+    function renderAttachmentPreview() {
+      const box = document.getElementById('lampiran-preview');
+      const items = [];
+      if (currentFiles.ktp.file) {
+        items.push({ label: 'KTP', name: currentFiles.ktp.file.name, url: currentFiles.ktp.previewUrl });
+      }
+      if (currentFiles.pendukung.file) {
+        items.push({ label: 'Pendukung', name: currentFiles.pendukung.file.name, url: currentFiles.pendukung.previewUrl });
+      }
+
+      if (items.length === 0) {
+        box.innerHTML = '';
+        return;
+      }
+
+      box.innerHTML = items.map(item => `
+        <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-lg p-2 shadow-xs">
+          <img src="${item.url}" alt="${item.name}" class="w-12 h-12 object-cover rounded border">
+          <div class="text-xs max-w-[150px]">
+            <div class="font-semibold text-slate-800">${item.label}</div>
+            <div class="text-slate-500 truncate">${item.name}</div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function uploadLampiranToStorage(file, noReg, label) {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const filePath = `${noReg}/${Date.now()}_${safeName}`;
+
+      const { error: uploadError } = await supabaseClient.storage
+        .from(STORAGE_BUCKET)
+        .upload(filePath, file, { cacheControl: '3600', upsert: false });
+
+      if (uploadError) {
+        throw new Error(`Gagal mengunggah ${label}: ${uploadError.message}`);
+      }
+
+      const { data: publicUrlData } = supabaseClient.storage
+        .from(STORAGE_BUCKET)
+        .getPublicUrl(filePath);
+
+      return {
+        label,
+        name: file.name,
+        path: filePath,
+        url: publicUrlData.publicUrl
+      };
+    }
+
+    document.getElementById('form-pengajuan').addEventListener('submit', async function(e) {
+      e.preventDefault();
+
+      if (!isConfigured) {
+        Swal.fire({
+          icon: 'info',
+          title: 'Konfigurasi Belum Lengkap',
+          text: 'Silakan isi SUPABASE_URL dan SUPABASE_ANON_KEY terlebih dahulu pada index.html.',
+          confirmButtonColor: '#047857'
+        });
+        return;
+      }
+
+      if (!currentFiles.ktp.file) {
+        Swal.fire({
+          icon: 'warning',
+          title: 'Lampiran KTP Wajib Ada',
+          text: 'Mohon lampirkan Foto/Scan KTP terlebih dahulu sebelum mengirim permohonan.',
+          confirmButtonColor: '#047857'
+        });
+        return;
+      }
+
+      const submitBtn = document.getElementById('btn-submit-form');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Mengunggah lampiran & mengirim ke GIRILOKA...';
+
+      Swal.fire({
+        title: 'Mengirim Permohonan...',
+        text: 'Sedang mengunggah berkas persyaratan dan mencatat data ke GIRILOKA.',
+        allowOutsideClick: false,
+        didOpen: () => {
+          Swal.showLoading();
+        }
+      });
+
+      try {
+        const suffix = String(Math.floor(100 + Math.random() * 900));
+        const noReg = `KLG-2026-${suffix}`;
+        const now = new Date();
+        const tglFormatted = now.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        const nikVal = document.getElementById('nik').value.trim();
+
+        const lampiranUploaded = [];
+        lampiranUploaded.push(await uploadLampiranToStorage(currentFiles.ktp.file, noReg, 'Foto / Scan KTP'));
+
+        if (currentFiles.pendukung.file) {
+          lampiranUploaded.push(await uploadLampiranToStorage(currentFiles.pendukung.file, noReg, 'Dokumen Pendukung / KK'));
+        }
+
+        const payload = {
+          no_reg: noReg,
+          nik: nikVal,
+          nama: document.getElementById('nama').value.trim(),
+          ttl: document.getElementById('ttl').value.trim(),
+          wa: document.getElementById('wa').value.trim(),
+          alamat: document.getElementById('alamat').value.trim(),
+          jenis_surat: document.getElementById('jenis_surat').value,
+          keperluan: document.getElementById('keperluan').value.trim(),
+          status: 'Menunggu',
+          nomor_surat: '-',
+          tanggal: tglFormatted,
+          lampiran: lampiranUploaded
+        };
+
+        const { error: insertError } = await supabaseClient
+          .from('pengajuan_surat')
+          .insert([payload]);
+
+        if (insertError) {
+          throw new Error(`Gagal menyimpan permohonan: ${insertError.message}`);
+        }
+
+        await Swal.fire({
+          icon: 'success',
+          title: 'Permohonan Terkirim!',
+          html: `
+            <p class="text-sm text-slate-600 mb-2">Pengajuan Anda telah masuk ke sistem <strong>GIRILOKA Desa Kaligiri</strong>.</p>
+            <div class="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-sm">
+              Nomor Registrasi Anda:<br>
+              <strong class="font-mono text-base">${escapeHtml(noReg)}</strong>
+            </div>
+            <p class="text-xs text-slate-500 mt-2">Simpan Nomor Registrasi dan NIK Anda untuk memantau status surat.</p>
+          `,
+          confirmButtonColor: '#047857',
+          confirmButtonText: 'Lihat Status Saya'
+        });
+
+        document.getElementById('search-nik').value = nikVal;
+        document.getElementById('search-noreg').value = noReg;
+        this.reset();
+        currentFiles = {
+          ktp: { file: null, previewUrl: null },
+          pendukung: { file: null, previewUrl: null }
+        };
+        document.getElementById('status-ktp').textContent = 'Belum ada file dipilih';
+        document.getElementById('status-ktp').className = 'text-[11px] text-slate-500 mt-1';
+        document.getElementById('status-pendukung').textContent = 'Opsional / sesuai jenis surat';
+        document.getElementById('status-pendukung').className = 'text-[11px] text-slate-500 mt-1';
+        renderAttachmentPreview();
+        updateSyaratHint();
+        await cekStatusViaRpc(nikVal, noReg);
+      } catch (err) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Pengiriman Gagal',
+          text: err.message || 'Terjadi kesalahan saat mengirim permohonan.',
+          confirmButtonColor: '#047857'
+        });
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Kirim Permohonan via GIRILOKA';
+      }
+    });
+
+    async function cekStatusViaRpc(nikVal, noRegVal) {
+      const container = document.getElementById('warga-submissions');
+      container.innerHTML = `<div class="text-center py-6 text-slate-400 text-sm">Memeriksa data melalui sistem GIRILOKA...</div>`;
+
+      const { data, error } = await supabaseClient.rpc('cek_status_surat_kaligiri', {
+        p_nik: nikVal,
+        p_no_reg: noRegVal
+      });
+
+      if (error) {
+        container.innerHTML = `<div class="text-center py-6 text-rose-600 text-sm">Gagal mengecek status: ${error.message}</div>`;
+        return;
+      }
+
+      wargaResultsCache = (data || []).map(row => ({
+        ...row,
+        id: row.no_reg
+      }));
+
+      renderWargaResults();
+    }
+
+    document.getElementById('form-cek-status').addEventListener('submit', async function(e) {
+      e.preventDefault();
+
+      if (!isConfigured) {
+        Swal.fire({
+          icon: 'info',
+          title: 'Konfigurasi Belum Lengkap',
+          text: 'Konfigurasi Supabase belum diisi pada index.html.',
+          confirmButtonColor: '#047857'
+        });
+        return;
+      }
+
+      const nikInput = document.getElementById('search-nik').value.trim();
+      const noregInput = document.getElementById('search-noreg').value.trim().toUpperCase();
+      await cekStatusViaRpc(nikInput, noregInput);
+    });
+
+    function getStatusBadge(status) {
+      switch (status) {
+        case 'Selesai':
+          return '<span class="bg-emerald-100 text-emerald-800 text-xs font-semibold px-2.5 py-1 rounded-full">✓ Selesai / Siap Unduh</span>';
+        case 'Diproses':
+          return '<span class="bg-blue-100 text-blue-800 text-xs font-semibold px-2.5 py-1 rounded-full">⏳ Sedang Diproses</span>';
+        case 'Ditolak':
+          return '<span class="bg-rose-100 text-rose-800 text-xs font-semibold px-2.5 py-1 rounded-full">✕ Ditolak</span>';
+        default:
+          return '<span class="bg-amber-100 text-amber-800 text-xs font-semibold px-2.5 py-1 rounded-full">🕒 Menunggu Verifikasi</span>';
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderWargaResults() {
+      const container = document.getElementById('warga-submissions');
+
+      if (wargaResultsCache.length === 0) {
+        container.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm">NIK dan Nomor Registrasi tidak cocok atau belum ditemukan.</div>`;
+        return;
+      }
+
+      container.innerHTML = wargaResultsCache.map(item => {
+        const alasanBlock = item.status === 'Ditolak' && item.alasan_penolakan
+          ? `<div class="mt-2 p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800">
+               <div class="font-semibold mb-0.5">Alasan Penolakan Perangkat Desa:</div>
+               <div>${escapeHtml(item.alasan_penolakan)}</div>
+             </div>`
+          : '';
+
+        return `
+          <div class="p-4 border border-slate-200 rounded-lg bg-slate-50/70 space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-xs font-mono text-slate-500">${escapeHtml(item.id)} • ${escapeHtml(item.tanggal)}</span>
+                <h4 class="font-bold text-slate-800 text-sm">${escapeHtml(item.jenis_surat)}</h4>
+                <p class="text-xs text-slate-600">${escapeHtml(item.nama)} (NIK: ${escapeHtml(item.nik)})</p>
+              </div>
+              <div>${getStatusBadge(item.status)}</div>
+            </div>
+
+            ${alasanBlock}
+
+            ${item.status === 'Selesai' ? `
+              <div class="pt-2 border-t border-slate-200 flex items-center justify-between">
+                <span class="text-xs text-emerald-800 font-medium">No: ${escapeHtml(item.nomor_surat)}</span>
+                <button onclick="openSuratModal('${item.id}')"
+                  class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-1.5 rounded-md shadow-sm transition cursor-pointer">
+                  📥 Unduh / Cetak PDF
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openSuratModal(id) {
+      const item = wargaResultsCache.find(i => i.id === id);
+      if (!item) return;
+
+      document.getElementById('doc-judul').textContent = item.jenis_surat.toUpperCase();
+      document.getElementById('doc-nomor').textContent = item.nomor_surat;
+      document.getElementById('doc-nama').textContent = item.nama;
+      document.getElementById('doc-nik').textContent = item.nik;
+      document.getElementById('doc-ttl').textContent = item.ttl;
+      document.getElementById('doc-alamat').textContent = item.alamat;
+      document.getElementById('doc-keperluan').textContent = item.keperluan;
+      document.getElementById('doc-tanggal').textContent = item.tanggal;
+      document.getElementById('doc-hash').textContent = `TTE-GIRILOKA-${item.id}-VALID`;
+
+      const modal = document.getElementById('modal-surat');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+	  
+	  const kodeTte = item.kode_tte || `TTE-GIRILOKA-${item.id}-VALID`;
+	  const qrData = JSON.stringify({
+		no_reg: item.id,
+		nomor_surat: item.nomor_surat,
+		nik: item.nik,
+		nama: item.nama,
+		tte: kodeTte
+	  });
+
+	  renderQrSurat(qrData, kodeTte);
+	  
+    }
+
+    function closeSuratModal() {
+      const modal = document.getElementById('modal-surat');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Inisialisasi awal
+    renderSplashSlide();
+    resetAutoSlideTimer();
+    updateSyaratHint();
+  </script>
+</body>
+</html>

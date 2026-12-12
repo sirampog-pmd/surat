@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TTE Kepala Desa • GIRILOKA Kaligiri</title>
+  <link rel="icon" type="image/svg+xml" href="https://kaligiri-maju.com/favicon.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="bg-emerald-950 text-white sticky top-0 z-30 shadow">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <h1 class="font-extrabold text-sm sm:text-base tracking-wide truncate">TTE KEPALA DESA</h1>
+        <p class="text-[11px] text-emerald-200 truncate">GIRILOKA • Desa Kaligiri, Kec. Sirampog</p>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="fetchAntrean()" class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">
+          ↻ Muat
+        </button>
+        <button id="btn-logout" onclick="logoutKades()" class="hidden bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">
+          Keluar
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-lg w-full mx-auto px-3.5 py-4 space-y-3.5">
+
+    <!-- Notifikasi Real-time -->
+    <div id="notif-banner" class="rounded-2xl px-3.5 py-3 border bg-white border-slate-200 shadow-sm space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 text-xs font-bold text-slate-800">
+          <span>🔔 Notifikasi Surat Masuk</span>
+          <span id="notif-badge" class="bg-amber-400 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded-full">0</span>
+        </div>
+        <button onclick="clearNotif()" class="text-[11px] text-slate-400 hover:text-slate-700 font-semibold cursor-pointer">
+          Hapus
+        </button>
+      </div>
+      <div id="notif-list" class="text-xs text-slate-500 space-y-1.5 max-h-28 overflow-y-auto">
+        <div>Menunggu surat berstatus <strong>Sedang Diproses</strong> dari admin...</div>
+      </div>
+    </div>
+
+    <!-- Login Kepala Desa -->
+    <section id="login-box" class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm space-y-4">
+      <div class="text-center">
+        <h2 class="text-base font-extrabold text-slate-900">Login Kepala Desa</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Masuk untuk membubuhkan TTE pada surat yang sedang diproses.</p>
+      </div>
+      <form id="form-login" class="space-y-3">
+        <input type="email" id="email" required placeholder="Email akun Kepala Desa"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+        <input type="password" id="password" required placeholder="Password"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+        <input type="text" id="nama-kades" placeholder="Nama lengkap & gelar Kepala Desa"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+        <p id="login-err" class="text-xs text-rose-600 font-medium hidden"></p>
+        <button type="submit" id="btn-login"
+          class="w-full bg-emerald-800 hover:bg-emerald-900 text-white font-bold py-3 rounded-xl text-sm shadow cursor-pointer">
+          Masuk
+        </button>
+      </form>
+    </section>
+
+    <!-- Konten Utama Kepala Desa -->
+    <section id="antrean-box" class="hidden space-y-4">
+
+      <!-- Ringkasan Angka Cepat & Koneksi -->
+      <div class="grid grid-cols-3 gap-2">
+        <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-2xs">
+          <div class="text-[10px] font-semibold text-slate-500">Menunggu TTE</div>
+          <div id="stat-menunggu" class="text-xl font-extrabold text-amber-600 mt-0.5">0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-2xs">
+          <div class="text-[10px] font-semibold text-slate-500">Sudah Di-TTE</div>
+          <div id="stat-sudah" class="text-xl font-extrabold text-emerald-700 mt-0.5">0</div>
+        </div>
+        <div class="bg-white rounded-2xl p-3 border border-slate-200 shadow-2xs flex flex-col justify-between">
+          <div class="text-[10px] font-semibold text-slate-500">Realtime</div>
+          <div id="stat-live" class="text-xs font-extrabold text-emerald-700 flex items-center gap-1.5 mt-1">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Aktif
+          </div>
+        </div>
+      </div>
+
+      <!-- Identitas Penandatangan -->
+      <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+        <div class="truncate">
+          <span class="text-slate-500">Penandatangan TTE:</span>
+          <strong id="label-kades" class="text-slate-900">Kepala Desa Kaligiri</strong>
+        </div>
+        <button onclick="gantiNamaKades()" class="text-emerald-800 font-bold underline shrink-0 cursor-pointer">
+          Ubah
+        </button>
+      </div>
+
+      <!-- Daftar Surat Berstatus "Diproses" (Menunggu TTE) -->
+      <div class="space-y-2.5">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-sm font-extrabold text-slate-800">
+            Antrean TTE (<span id="jml-antrean" class="text-emerald-700">0</span>)
+          </h2>
+          <span class="text-[11px] text-slate-500">Status: Sedang Diproses</span>
+        </div>
+
+        <div id="daftar-surat" class="space-y-3">
+          <div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-200">
+            Memuat antrean...
+          </div>
+        </div>
+      </div>
+
+      <!-- Riwayat Singkat Surat yang Sudah Di-TTE -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">
+            Riwayat TTE Terbaru
+          </h3>
+          <span class="text-[11px] text-slate-400">5 terakhir</span>
+        </div>
+        <div id="riwayat-tte" class="space-y-2 text-xs">
+          <div class="text-slate-400 py-2">Belum ada surat yang dibubuhkan TTE.</div>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- Modal Detail Surat & Lampiran (Read-Only untuk Kades) -->
+  <div id="modal-detail" class="fixed inset-0 bg-slate-950/70 hidden items-end sm:items-center justify-center z-50 p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[88vh] flex flex-col">
+      <div class="px-4 py-3.5 bg-emerald-950 text-white flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-sm">Detail Pengajuan & Lampiran</h3>
+          <p id="detail-sub" class="text-[11px] text-emerald-200 truncate max-w-[250px]"></p>
+        </div>
+        <button onclick="closeDetailModal()" class="bg-white/15 hover:bg-white/25 text-white text-xs font-semibold px-3 py-1.5 rounded-xl cursor-pointer">
+          Tutup
+        </button>
+      </div>
+      <div id="detail-body" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://qykrvxrvqsaffdkeybjv.supabase.co';
+    const SUPABASE_ANON_KEY = 'sb_publishable_o5zYkcV-lq2Ulokh3d1-wQ_Azp8cjEA';
+    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let sessionKades = null;
+    let allRowsCache = [];
+    let antreanList = [];
+    let firstLoadDone = false;
+    let notifs = [];
+    let namaKades = localStorage.getItem('giriloka_nama_kades') || 'Kepala Desa Kaligiri';
+
+    function esc(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function buatKodeTte(noReg) {
+      const clean = String(noReg || 'SURAT').replace(/[^A-Za-z0-9]/g, '');
+      const rand = Math.random().toString(36).substring(2, 7).toUpperCase();
+      return `TTE-KLG-${clean}-${rand}`;
+    }
+
+    function updateLabelKades() {
+      document.getElementById('label-kades').textContent = namaKades;
+    }
+
+    async function gantiNamaKades() {
+      const res = await Swal.fire({
+        title: 'Nama Kepala Desa',
+        input: 'text',
+        inputValue: namaKades,
+        inputPlaceholder: 'Masukkan nama lengkap & gelar',
+        showCancelButton: true,
+        confirmButtonText: 'Simpan',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: '#047857'
+      });
+      if (res.isConfirmed && res.value && res.value.trim()) {
+        namaKades = res.value.trim();
+        localStorage.setItem('giriloka_nama_kades', namaKades);
+        updateLabelKades();
+      }
+    }
+
+    function addNotif(text) {
+      const jam = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+      notifs.unshift(`${jam} — ${text}`);
+      notifs = notifs.slice(0, 10);
+      renderNotif();
+    }
+
+    function clearNotif() {
+      notifs = [];
+      renderNotif();
+    }
+
+    function renderNotif() {
+      const badge = document.getElementById('notif-badge');
+      const listEl = document.getElementById('notif-list');
+      badge.textContent = notifs.length;
+      if (notifs.length === 0) {
+        listEl.innerHTML = `<div>Menunggu surat berstatus <strong>Sedang Diproses</strong> dari admin...</div>`;
+        return;
+      }
+      listEl.innerHTML = notifs.map(n => `
+        <div class="px-2.5 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-950 font-medium">
+          ${esc(n)}
+        </div>
+      `).join('');
+    }
+
+    function syncAuthUI() {
+      const loginBox = document.getElementById('login-box');
+      const antreanBox = document.getElementById('antrean-box');
+      const logoutBtn = document.getElementById('btn-logout');
+
+      updateLabelKades();
+
+      if (sessionKades && sessionKades.user) {
+        loginBox.classList.add('hidden');
+        antreanBox.classList.remove('hidden');
+        logoutBtn.classList.remove('hidden');
+        fetchAntrean();
+      } else {
+        loginBox.classList.remove('hidden');
+        antreanBox.classList.add('hidden');
+        logoutBtn.classList.add('hidden');
+        firstLoadDone = false;
+      }
+    }
+
+    document.getElementById('form-login').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const errEl = document.getElementById('login-err');
+      errEl.classList.add('hidden');
+
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value;
+      const inputNama = document.getElementById('nama-kades').value.trim();
+      if (inputNama) {
+        namaKades = inputNama;
+        localStorage.setItem('giriloka_nama_kades', namaKades);
+      }
+
+      const btn = document.getElementById('btn-login');
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa...';
+
+      try {
+        const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+        if (error) throw new Error(error.message);
+        sessionKades = data.session;
+        syncAuthUI();
+      } catch (err) {
+        errEl.textContent = err.message;
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Masuk';
+      }
+    });
+
+    async function logoutKades() {
+      await supabaseClient.auth.signOut();
+      sessionKades = null;
+      syncAuthUI();
+    }
+
+    function sudahDiTte(row) {
+      return Boolean(row.kode_tte || row.ttd_kades) || row.status_ttd === 'Sudah TTD';
+    }
+
+    async function fetchAntrean() {
+      if (!sessionKades) return;
+
+      const prevRegs = new Set(antreanList.map(r => r.no_reg));
+
+      const { data, error } = await supabaseClient
+        .from('pengajuan_surat')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        document.getElementById('stat-live').innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span> Gangguan`;
+        document.getElementById('daftar-surat').innerHTML = `
+          <div class="bg-white rounded-2xl p-5 text-center text-xs text-rose-600 border border-rose-200">
+            Gagal memuat: ${esc(error.message)}
+          </div>`;
+        return;
+      }
+
+      document.getElementById('stat-live').innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Aktif`;
+
+      allRowsCache = (data || []).map(row => ({
+        ...row,
+        lampiran: Array.isArray(row.lampiran) ? row.lampiran : []
+      }));
+
+      const pendingTte = allRowsCache.filter(r => r.status === 'Diproses' && !sudahDiTte(r));
+      const signedRows = allRowsCache.filter(r => sudahDiTte(r) && r.status !== 'Ditolak');
+
+      if (firstLoadDone) {
+        pendingTte.forEach(r => {
+          if (!prevRegs.has(r.no_reg)) {
+            const msg = `${r.nama} — ${r.jenis_surat} (${r.no_reg})`;
+            addNotif(msg);
+            Swal.fire({
+              toast: true,
+              position: 'top',
+              icon: 'info',
+              title: 'Surat baru perlu TTE',
+              text: msg,
+              showConfirmButton: false,
+              timer: 4000
+            });
+          }
+        });
+      } else {
+        firstLoadDone = true;
+      }
+
+      antreanList = pendingTte;
+      document.getElementById('jml-antrean').textContent = antreanList.length;
+      document.getElementById('stat-menunggu').textContent = antreanList.length;
+      document.getElementById('stat-sudah').textContent = signedRows.length;
+
+      renderDaftar();
+      renderRiwayatTte(signedRows.slice(0, 5));
+    }
+
+    function renderDaftar() {
+      const box = document.getElementById('daftar-surat');
+      if (antreanList.length === 0) {
+        box.innerHTML = `
+          <div class="bg-white rounded-2xl p-7 text-center border border-slate-200 space-y-2">
+            <div class="text-2xl">✅</div>
+            <p class="text-xs font-extrabold text-slate-700">Semua surat yang diproses sudah ditangani</p>
+            <p class="text-[11px] text-slate-400">Saat admin mengubah status menjadi Sedang Diproses, surat otomatis muncul di sini.</p>
+          </div>`;
+        return;
+      }
+
+      box.innerHTML = antreanList.map(item => {
+        const catatanBox = item.catatan_admin
+          ? `<div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950">
+               <div class="font-extrabold text-[11px] text-amber-900 mb-0.5">📌 Catatan Verifikasi Admin Desa:</div>
+               <div>${esc(item.catatan_admin)}</div>
+             </div>`
+          : `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-400 italic">
+               Tidak ada catatan verifikasi khusus dari admin.
+             </div>`;
+
+        return `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-[11px] font-mono text-slate-500">${esc(item.no_reg)} • ${esc(item.tanggal)}</div>
+                <div class="font-extrabold text-sm text-slate-900 mt-0.5">${esc(item.jenis_surat)}</div>
+              </div>
+              <span class="bg-blue-100 text-blue-800 text-[10px] font-bold px-2.5 py-1 rounded-full shrink-0">
+                Sedang Diproses
+              </span>
+            </div>
+
+            <div class="text-xs text-slate-700 space-y-0.5 bg-slate-50 p-3 rounded-xl border border-slate-100">
+              <div><span class="text-slate-500">Pemohon:</span> <strong>${esc(item.nama)}</strong></div>
+              <div><span class="text-slate-500">NIK:</span> <span class="font-mono">${esc(item.nik)}</span></div>
+              <div><span class="text-slate-500">Keperluan:</span> ${esc(item.keperluan)}</div>
+            </div>
+
+            ${catatanBox}
+
+            <div class="grid grid-cols-3 gap-2">
+              <button onclick="openDetailModal('${esc(item.no_reg)}')"
+                class="col-span-1 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs cursor-pointer">
+                📄 Detail (${item.lampiran.length})
+              </button>
+              <button onclick="bubuhkanTte('${esc(item.no_reg)}')"
+                class="col-span-2 py-3 rounded-xl bg-emerald-700 hover:bg-emerald-800 active:scale-[0.99] text-white font-extrabold text-xs shadow cursor-pointer">
+                🔐 TTD (Bubuhkan TTE)
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderRiwayatTte(rows) {
+      const box = document.getElementById('riwayat-tte');
+      if (!rows || rows.length === 0) {
+        box.innerHTML = `<div class="text-slate-400 py-2">Belum ada surat yang dibubuhkan TTE.</div>`;
+        return;
+      }
+
+      box.innerHTML = rows.map(r => {
+        const jamTte = r.ttd_at
+          ? new Date(r.ttd_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+          : '-';
+        return `
+          <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="font-bold text-slate-900 truncate">${esc(r.nama)} • <span class="font-normal text-slate-600">${esc(r.jenis_surat)}</span></div>
+              <div class="text-[11px] font-mono text-emerald-900 truncate">${esc(r.kode_tte || 'TTE-TERCATAT')} • Jam ${esc(jamTte)}</div>
+            </div>
+            <span class="text-[10px] font-extrabold bg-emerald-700 text-white px-2 py-0.5 rounded-full shrink-0">
+              ✓ TTE
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openDetailModal(noReg) {
+      const item = allRowsCache.find(r => r.no_reg === noReg);
+      if (!item) return;
+
+      document.getElementById('detail-sub').textContent = `${item.no_reg} • ${item.nama}`;
+
+      const lampiranHtml = item.lampiran && item.lampiran.length > 0
+        ? item.lampiran.map(f => `
+            <div class="border border-slate-200 rounded-xl p-2.5 bg-slate-50 space-y-1.5">
+              <div class="font-bold text-slate-800">${esc(f.label)} <span class="font-normal text-slate-400">(${esc(f.name)})</span></div>
+              <img src="${esc(f.url)}" alt="${esc(f.label)}" class="w-full max-h-60 object-contain rounded-lg bg-white border">
+            </div>
+          `).join('')
+        : `<div class="text-slate-400 italic">Tidak ada lampiran.</div>`;
+
+      document.getElementById('detail-body').innerHTML = `
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1">
+          <div><strong>No. Reg:</strong> <span class="font-mono">${esc(item.no_reg)}</span></div>
+          <div><strong>Jenis Surat:</strong> ${esc(item.jenis_surat)}</div>
+          <div><strong>Nama:</strong> ${esc(item.nama)}</div>
+          <div><strong>NIK:</strong> <span class="font-mono">${esc(item.nik)}</span></div>
+          <div><strong>TTL:</strong> ${esc(item.ttl || '-')}</div>
+          <div><strong>Alamat:</strong> ${esc(item.alamat || '-')}</div>
+          <div><strong>Keperluan:</strong> ${esc(item.keperluan)}</div>
+          ${item.catatan_admin ? `<div class="pt-1 text-amber-950 font-semibold">Catatan Admin: ${esc(item.catatan_admin)}</div>` : ''}
+        </div>
+        <div class="space-y-2">
+          <div class="font-bold text-slate-800">Berkas Lampiran:</div>
+          ${lampiranHtml}
+        </div>
+      `;
+
+      const modal = document.getElementById('modal-detail');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDetailModal() {
+      const modal = document.getElementById('modal-detail');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    async function bubuhkanTte(noReg) {
+      if (!sessionKades) return;
+      const item = antreanList.find(r => r.no_reg === noReg);
+      if (!item) return;
+
+      const confirmRes = await Swal.fire({
+        icon: 'question',
+        title: 'Bubuhkan TTE?',
+        html: `
+          <div class="text-xs text-left space-y-1">
+            <div><strong>No. Reg:</strong> ${esc(item.no_reg)}</div>
+            <div><strong>Jenis Surat:</strong> ${esc(item.jenis_surat)}</div>
+            <div><strong>Pemohon:</strong> ${esc(item.nama)}</div>
+            <div><strong>Penandatangan:</strong> ${esc(namaKades)}</div>
+          </div>
+        `,
+        showCancelButton: true,
+        confirmButtonText: 'Ya, Bubuhkan TTE',
+        cancelButtonText: 'Batal',
+        confirmButtonColor: '#047857'
+      });
+
+      if (!confirmRes.isConfirmed) return;
+
+      Swal.fire({
+        title: 'Membubuhkan TTE...',
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading()
+      });
+
+      try {
+        const kodeTte = buatKodeTte(item.no_reg);
+        const { error } = await supabaseClient
+          .from('pengajuan_surat')
+          .update({
+            status_ttd: 'Sudah TTD',
+            kode_tte: kodeTte,
+            nama_kades: namaKades,
+            ttd_at: new Date().toISOString()
+          })
+          .eq('no_reg', item.no_reg);
+
+        if (error) throw new Error(error.message);
+
+        await fetchAntrean();
+
+        Swal.fire({
+          icon: 'success',
+          title: 'TTE Berhasil Dibubuhkan',
+          html: `<div class="text-xs">Kode TTE: <strong class="font-mono">${esc(kodeTte)}</strong><br>Diteruskan ke admin untuk diterbitkan.</div>`,
+          confirmButtonColor: '#047857',
+          timer: 2500,
+          showConfirmButton: false
+        });
+      } catch (err) {
+        Swal.fire({
+          icon: 'error',
+          title: 'Gagal Membubuhkan TTE',
+          text: err.message,
+          confirmButtonColor: '#047857'
+        });
+      }
+    }
+
+    (async function init() {
+      const { data } = await supabaseClient.auth.getSession();
+      sessionKades = data.session || null;
+      syncAuthUI();
+
+      supabaseClient.auth.onAuthStateChange((_ev, sess) => {
+        sessionKades = sess || null;
+        syncAuthUI();
+      });
+
+      supabaseClient
+        .channel('giriloka-kades-tte')
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'pengajuan_surat' },
+          () => {
+            if (sessionKades) fetchAntrean();
+          }
+        )
+        .subscribe();
+    })();
+  </script>
+</body>
+</html>
