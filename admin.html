@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Panel Admin GIRILOKA - Kaligiri Layanan Online & Administrasi</title>
+  <title>Panel Admin GIRILOKA - Kec. Sirampog Layanan Online & Kanal Aduan</title>
   <link rel="icon" type="image/svg+xml" href="https://kaligiri-maju.com/favicon.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -36,8 +36,8 @@
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-extrabold text-lg shrink-0">🏔️</div>
         <div>
-          <h1 class="font-extrabold text-base sm:text-lg leading-tight tracking-wide">GIRILOKA • PANEL ADMIN</h1>
-          <p class="text-[11px] text-emerald-200">Kaligiri Layanan Online & Administrasi • Kec. Sirampog</p>
+          <h1 class="font-extrabold text-base sm:text-lg leading-tight tracking-wide">GIRI-LOKA • PANEL ADMIN</h1>
+          <p class="text-[11px] text-emerald-200">Kec. Sirampog Layanan Online & Kanal Aduan • Kec. Sirampog</p>
         </div>
       </div>
 
@@ -92,14 +92,14 @@
     <section id="login-section" class="max-w-md mx-auto bg-white p-6 sm:p-7 rounded-2xl shadow-sm border border-slate-200">
       <div class="text-center mb-5">
         <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-900 text-2xl mb-2">🔐</div>
-        <h2 class="text-lg font-extrabold text-slate-900">Login Admin GIRILOKA</h2>
-        <p class="text-xs text-slate-500 mt-1">Kaligiri Layanan Online & Administrasi — Masuk menggunakan akun perangkat desa.</p>
+        <h2 class="text-lg font-extrabold text-slate-900">Login Admin GIRI-LOKA</h2>
+        <p class="text-xs text-slate-500 mt-1">Kec. Sirampog Layanan Online & Kanal Aduan — Masuk menggunakan akun perangkat desa.</p>
       </div>
 
       <form id="form-login" class="space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Email Perangkat Desa *</label>
-          <input type="email" id="login-email" required placeholder="admin.kaligiri@desa.id"
+          <input type="email" id="login-email" required placeholder="admin.sirampog@desa.id"
             class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:outline-none text-sm">
         </div>
 
@@ -122,7 +122,7 @@
     <section id="dashboard-section" class="hidden space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
         <div>
-          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Daftar Pengajuan Surat • GIRILOKA Desa Kaligiri</h2>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Daftar Pengajuan Surat • GIRI-LOKA Desa Buniwah</h2>
           <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
             Menunggu verifikasi: <span id="count-menunggu" class="font-bold text-amber-700">0</span> •
             Diproses / TTD Kades: <span id="count-diproses" class="font-bold text-blue-700">0</span>
@@ -182,7 +182,7 @@
             Catatan Verifikasi Perangkat Desa untuk Kepala Desa *
           </label>
           <textarea id="proses-catatan" rows="3" required
-            placeholder="Contoh: Berkas KTP & KK lengkap, warga berdomisili aktif di Dukuh Kaligiri RT 02/01, layak ditandatangani."
+            placeholder="Contoh: Berkas KTP & KK lengkap, warga berdomisili aktif di Dukuh Sidamulya RT 02/01, layak ditandatangani."
             class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:outline-none text-sm"></textarea>
           <p class="text-[11px] text-slate-500 mt-1">Catatan ini akan tampil di halaman Kepala Desa sebagai bahan pertimbangan sebelum TTD.</p>
         </div>
@@ -252,7 +252,7 @@
   <div id="modal-surat" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-50 p-4">
     <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl">
       <div class="p-4 border-b flex items-center justify-between bg-slate-50 rounded-t-2xl no-print">
-        <h3 class="font-bold text-slate-800">Pratinjau Dokumen Surat Resmi Desa Kaligiri</h3>
+        <h3 class="font-bold text-slate-800">Pratinjau Dokumen Surat Resmi Desa Buniwah</h3>
         <div class="flex gap-2">
           <button onclick="window.print()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-4 py-1.5 rounded-lg text-sm font-medium flex items-center gap-1.5">
             🖨️ Cetak / Simpan PDF
@@ -267,8 +267,8 @@
         <div class="text-center border-b-4 border-double border-slate-900 pb-4 mb-6">
           <p class="text-sm font-bold uppercase tracking-wider">Pemerintah Kabupaten Brebes</p>
           <p class="text-sm font-bold uppercase tracking-wider">Kecamatan Sirampog</p>
-          <h2 class="text-xl font-bold uppercase tracking-widest mt-1">Kantor Kepala Desa Kaligiri</h2>
-          <p class="text-xs italic mt-1">Jl. Raya Kaligiri, Kec. Sirampog, Kab. Brebes, Jawa Tengah 52272 | Email: pemdes.kaligiri@brebeskab.go.id</p>
+          <h2 class="text-xl font-bold uppercase tracking-widest mt-1">Kantor Kepala Desa Buniwah</h2>
+          <p class="text-xs italic mt-1">Jl. Raya Buniwah, Kec. Sirampog, Kab. Brebes, Jawa Tengah 52272 | Email: pemdes.Buniwah@brebeskab.go.id</p>
         </div>
 
         <div class="text-center mb-6">
@@ -277,7 +277,7 @@
         </div>
 
         <p class="text-sm mb-4 text-justify">
-          Yang bertanda tangan di bawah ini Kepala Desa Kaligiri, Kecamatan Sirampog, Kabupaten Brebes, menerangkan dengan sebenarnya bahwa:
+          Yang bertanda tangan di bawah ini Kepala Desa Buniwah, Kecamatan Sirampog, Kabupaten Brebes, menerangkan dengan sebenarnya bahwa:
         </p>
 
         <table class="w-full text-sm mb-5 ml-4">
@@ -309,13 +309,13 @@
         </table>
 
         <p class="text-sm mb-8 text-justify">
-          Orang tersebut di atas adalah benar-benar warga penduduk Desa Kaligiri, Kecamatan Sirampog, Kabupaten Brebes, dan berkas persyaratan telah diverifikasi melalui GIRILOKA. Demikian surat pengantar/keterangan ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.
+          Orang tersebut di atas adalah benar-benar warga penduduk Desa Buniwah, Kecamatan Sirampog, Kabupaten Brebes, dan berkas persyaratan telah diverifikasi melalui GIRILOKA. Demikian surat pengantar/keterangan ini dibuat dengan sebenarnya untuk dapat dipergunakan sebagaimana mestinya.
         </p>
 
         <div class="flex justify-end mt-10">
           <div class="text-center w-64 text-sm">
-            <p>Kaligiri, <span id="doc-tanggal"></span></p>
-            <p class="font-bold mb-2">Kepala Desa Kaligiri</p>
+            <p>Buniwah, <span id="doc-tanggal"></span></p>
+            <p class="font-bold mb-2">Kepala Desa Buniwah</p>
 
             <div class="my-2 p-2.5 border border-emerald-700 rounded bg-emerald-50/60 text-emerald-900 text-xs inline-flex flex-col items-center gap-1.5">
               <canvas id="doc-qrcode" width="92" height="92" class="bg-white p-1.5 rounded border border-emerald-200"></canvas>
@@ -323,7 +323,7 @@
               <div class="font-mono text-[10px]" id="doc-hash">TTE-GIRILOKA-2026</div>
             </div>
 
-            <p id="doc-nama-kades" class="font-bold underline mt-1">KEPALA DESA KALIGIRI</p>
+            <p id="doc-nama-kades" class="font-bold underline mt-1">KEPALA DESA BUNIWAH</p>
             <p class="text-xs">Kec. Sirampog, Kab. Brebes</p>
           </div>
         </div>
@@ -333,7 +333,7 @@
 
   <!-- Footer -->
   <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500 mt-auto">
-    &copy; 2026 GIRILOKA (Kaligiri Layanan Online & Administrasi) — Pemerintah Desa Kaligiri, Kec. Sirampog
+    &copy; 2026 GIRI-LOKA (Kec. Sirampog Layanan Online & Kanal Aduan) — Pemerintah Desa Buniwah, Kec. Sirampog
   </footer>
 
   <script>
@@ -1187,12 +1187,12 @@
 
       let pesan = '';
       if (item.status === 'Selesai') {
-        pesan = `Halo Sdr/i *${item.nama}*,\n\nPermohonan *${item.jenis_surat}* Anda (No. Reg: *${item.id}*) telah *SELESAI* diproses melalui *GIRILOKA (Kaligiri Layanan Online & Administrasi)* Pemerintah Desa Kaligiri, Kec. Sirampog dengan Nomor Surat: *${item.nomor_surat}*.\n\nSilakan cek status & cetak PDF surat Anda di Portal GIRILOKA menggunakan NIK dan No. Registrasi Anda, atau ambil fisik surat di Kantor Kepala Desa Kaligiri.\n\nTerima kasih.`;
+        pesan = `Halo Sdr/i *${item.nama}*,\n\nPermohonan *${item.jenis_surat}* Anda (No. Reg: *${item.id}*) telah *SELESAI* diproses melalui *GIRILOKA (Kec. Sirampog Layanan Online & Kanal Aduan)* Pemerintah Desa Buniwah, Kec. Sirampog dengan Nomor Surat: *${item.nomor_surat}*.\n\nSilakan cek status & cetak PDF surat Anda di Portal GIRILOKA menggunakan NIK dan No. Registrasi Anda, atau ambil fisik surat di Kantor Kepala Desa Buniwah.\n\nTerima kasih.`;
       } else if (item.status === 'Ditolak') {
         const alasanText = item.alasan_penolakan || 'Berkas persyaratan belum memenuhi ketentuan.';
-        pesan = `Halo Sdr/i *${item.nama}*,\n\nMohon maaf, permohonan *${item.jenis_surat}* Anda (No. Reg: *${item.id}*) pada layanan *GIRILOKA Desa Kaligiri, Kec. Sirampog* berstatus *DITOLAK*.\n\n*Alasan:* ${alasanText}\n\nSilakan perbaiki berkas dan ajukan kembali melalui Portal GIRILOKA Desa Kaligiri.\n\nSalam,\nAdmin GIRILOKA Desa Kaligiri`;
+        pesan = `Halo Sdr/i *${item.nama}*,\n\nMohon maaf, permohonan *${item.jenis_surat}* Anda (No. Reg: *${item.id}*) pada layanan *GIRILOKA Desa Buniwah, Kec. Sirampog* berstatus *DITOLAK*.\n\n*Alasan:* ${alasanText}\n\nSilakan perbaiki berkas dan ajukan kembali melalui Portal GIRILOKA Desa Buniwah.\n\nSalam,\nAdmin GIRILOKA Desa Buniwah`;
       } else {
-        pesan = `Halo Sdr/i *${item.nama}*,\n\nPermohonan *${item.jenis_surat}* Anda (No. Reg: *${item.id}*) pada layanan *GIRILOKA Desa Kaligiri, Kec. Sirampog* saat ini berstatus: *${item.status.toUpperCase()}*. Kami akan segera mengabari kembali setelah surat terbit.\n\nSalam,\nAdmin GIRILOKA Desa Kaligiri`;
+        pesan = `Halo Sdr/i *${item.nama}*,\n\nPermohonan *${item.jenis_surat}* Anda (No. Reg: *${item.id}*) pada layanan *GIRILOKA Desa Buniwah, Kec. Sirampog* saat ini berstatus: *${item.status.toUpperCase()}*. Kami akan segera mengabari kembali setelah surat terbit.\n\nSalam,\nAdmin GIRILOKA Desa Buniwah`;
       }
 
       const waUrl = `https://wa.me/${phone}?text=${encodeURIComponent(pesan)}`;
@@ -1263,7 +1263,7 @@
       document.getElementById('doc-alamat').textContent = item.alamat;
       document.getElementById('doc-keperluan').textContent = item.keperluan;
       document.getElementById('doc-tanggal').textContent = item.tanggal;
-      document.getElementById('doc-nama-kades').textContent = item.nama_kades || 'KEPALA DESA KALIGIRI';
+      document.getElementById('doc-nama-kades').textContent = item.nama_kades || 'KEPALA DESA BUNIWAH';
 
       const modal = document.getElementById('modal-surat');
       modal.classList.remove('hidden');
