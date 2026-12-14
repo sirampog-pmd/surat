@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TTE Kepala Desa • GIRILOKA Kaligiri</title>
+  <title>TTE Kepala Desa • GIRI-LOKA Kec. Sirampog</title>
   <link rel="icon" type="image/svg+xml" href="https://kaligiri-maju.com/favicon.png">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -20,7 +20,7 @@
     <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="min-w-0">
         <h1 class="font-extrabold text-sm sm:text-base tracking-wide truncate">TTE KEPALA DESA</h1>
-        <p class="text-[11px] text-emerald-200 truncate">GIRILOKA • Desa Kaligiri, Kec. Sirampog</p>
+        <p class="text-[11px] text-emerald-200 truncate">GIRILOKA • Desa Buniwah, Kec. Sirampog</p>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
         <button onclick="fetchAntrean()" class="bg-white/15 hover:bg-white/25 text-white text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer">
@@ -97,7 +97,7 @@
       <div class="bg-white rounded-2xl px-3.5 py-2.5 border border-slate-200 flex items-center justify-between gap-2 text-xs">
         <div class="truncate">
           <span class="text-slate-500">Penandatangan TTE:</span>
-          <strong id="label-kades" class="text-slate-900">Kepala Desa Kaligiri</strong>
+          <strong id="label-kades" class="text-slate-900">Kepala Desa Buniwah</strong>
         </div>
         <button onclick="gantiNamaKades()" class="text-emerald-800 font-bold underline shrink-0 cursor-pointer">
           Ubah
@@ -163,7 +163,7 @@
     let antreanList = [];
     let firstLoadDone = false;
     let notifs = [];
-    let namaKades = localStorage.getItem('giriloka_nama_kades') || 'Kepala Desa Kaligiri';
+    let namaKades = localStorage.getItem('giriloka_nama_kades') || 'Kepala Desa Buniwah';
 
     function esc(s) {
       return String(s || '')
