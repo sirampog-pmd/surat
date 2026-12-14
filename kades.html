@@ -12,9 +12,70 @@
   <style>
     body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
   </style>
+  <style>
+    @keyframes splashPulseRing {
+      0% { transform: scale(0.92); opacity: 0.65; }
+      70% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+    @keyframes splashFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes splashBar {
+      0% { transform: translateX(-100%); }
+      60% { transform: translateX(15%); }
+      100% { transform: translateX(100%); }
+    }
+    #splash-screen {
+      transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.42s ease;
+    }
+    #splash-screen.splash-hide {
+      opacity: 0;
+      transform: scale(1.03);
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-ring {
+      animation: splashPulseRing 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+    .splash-logo {
+      animation: splashFloat 2.6s ease-in-out infinite;
+    }
+    .splash-bar-fill {
+      animation: splashBar 1.25s ease-in-out infinite;
+    }
+  </style>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
 
+  <!-- Splash Screen -->
+  <div id="splash-screen"
+    class="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-gradient-to-b from-emerald-950 via-slate-950 to-slate-950 text-white px-6 select-none">
+    <div class="relative flex flex-col items-center text-center max-w-xs w-full">
+      <div class="relative mb-5">
+        <div class="splash-ring absolute -inset-2 rounded-3xl border border-emerald-400/50"></div>
+        <div class="splash-logo relative w-20 h-20 rounded-3xl bg-emerald-900/70 border border-emerald-400/30 shadow-2xl shadow-emerald-950 flex items-center justify-center p-3 backdrop-blur-md">
+          <img src="https://kaligiri-maju.com/favicon.png" alt="Logo GIRILOKA"
+            class="w-full h-full object-contain drop-shadow"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+          <span class="hidden w-full h-full items-center justify-center text-3xl">🏛️</span>
+        </div>
+      </div>
+
+      <span class="text-[10px] font-extrabold tracking-[0.22em] uppercase text-emerald-300/90 bg-emerald-500/10 border border-emerald-400/20 px-3 py-1 rounded-full mb-2">
+        TTE Digital Kepala Desa
+      </span>
+      <h2 class="text-xl font-extrabold tracking-tight text-white">GIRILOKA</h2>
+      <p class="text-xs text-emerald-200/80 mt-1">Desa Kaligiri • Kec. Sirampog</p>
+
+      <div class="w-44 h-1 bg-white/10 rounded-full overflow-hidden mt-6">
+        <div class="splash-bar-fill w-1/2 h-full bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 rounded-full"></div>
+      </div>
+      <p id="splash-status" class="text-[11px] text-slate-400 mt-2.5">Menyiapkan layanan TTE...</p>
+    </div>
+  </div>
+  
   <!-- Header -->
   <header class="bg-emerald-950 text-white sticky top-0 z-30 shadow">
     <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-2">
@@ -245,6 +306,18 @@
         antreanBox.classList.add('hidden');
         logoutBtn.classList.add('hidden');
         firstLoadDone = false;
+      }
+    }
+
+    let splashDismissed = false;
+    function hideSplashScreen() {
+      if (splashDismissed) return;
+      splashDismissed = true;
+      const el = document.getElementById('splash-screen');
+      const statusEl = document.getElementById('splash-status');
+      if (statusEl) statusEl.textContent = 'Siap digunakan';
+      if (el) {
+        setTimeout(() => el.classList.add('splash-hide'), 2100);
       }
     }
 
@@ -537,26 +610,33 @@
     }
 
     (async function init() {
-      const { data } = await supabaseClient.auth.getSession();
-      sessionKades = data.session || null;
-      syncAuthUI();
-
-      supabaseClient.auth.onAuthStateChange((_ev, sess) => {
-        sessionKades = sess || null;
+      const safetyTimer = setTimeout(hideSplashScreen, 2000);
+      try {
+        const { data } = await supabaseClient.auth.getSession();
+        sessionKades = data.session || null;
         syncAuthUI();
-      });
 
-      supabaseClient
-        .channel('giriloka-kades-tte')
-        .on(
-          'postgres_changes',
-          { event: '*', schema: 'public', table: 'pengajuan_surat' },
-          () => {
-            if (sessionKades) fetchAntrean();
-          }
-        )
-        .subscribe();
+        supabaseClient.auth.onAuthStateChange((_ev, sess) => {
+          sessionKades = sess || null;
+          syncAuthUI();
+        });
+
+        supabaseClient
+          .channel('giriloka-kades-tte')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'pengajuan_surat' },
+            () => {
+              if (sessionKades) fetchAntrean();
+            }
+          )
+          .subscribe();
+      } finally {
+        clearTimeout(safetyTimer);
+        hideSplashScreen();
+      }
     })();
+    
   </script>
 </body>
 </html>
