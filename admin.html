@@ -27,8 +27,69 @@
       .no-print { display: none !important; }
     }
   </style>
+  <style>
+    @keyframes splashPulseRing {
+      0% { transform: scale(0.92); opacity: 0.65; }
+      70% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+    @keyframes splashFloat {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+    @keyframes splashBar {
+      0% { transform: translateX(-100%); }
+      60% { transform: translateX(15%); }
+      100% { transform: translateX(100%); }
+    }
+    #splash-screen {
+      transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.42s ease;
+    }
+    #splash-screen.splash-hide {
+      opacity: 0;
+      transform: scale(1.03);
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-ring {
+      animation: splashPulseRing 2s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+    .splash-logo {
+      animation: splashFloat 2.6s ease-in-out infinite;
+    }
+    .splash-bar-fill {
+      animation: splashBar 1.25s ease-in-out infinite;
+    }
+  </style>
 </head>
 <body class="bg-slate-100 text-slate-900 min-h-screen flex flex-col">
+
+	<!-- Splash Screen -->
+	<div id="splash-screen"
+		class="fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-gradient-to-b from-emerald-950 via-slate-950 to-slate-950 text-white px-6 select-none">
+		<div class="relative flex flex-col items-center text-center max-w-xs w-full">
+		  <div class="relative mb-5">
+			<div class="splash-ring absolute -inset-2 rounded-3xl border border-emerald-400/50"></div>
+			<div class="splash-logo relative w-20 h-20 rounded-3xl bg-emerald-900/70 border border-emerald-400/30 shadow-2xl shadow-emerald-950 flex items-center justify-center p-3 backdrop-blur-md">
+			  <img src="https://kaligiri-maju.com/favicon.png" alt="Logo GIRILOKA"
+				class="w-full h-full object-contain drop-shadow"
+				onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+			  <span class="hidden w-full h-full items-center justify-center text-3xl">🏛️</span>
+			</div>
+		  </div>
+
+		  <span class="text-[10px] font-extrabold tracking-[0.22em] uppercase text-emerald-300/90 bg-emerald-500/10 border border-emerald-400/20 px-3 py-1 rounded-full mb-2">
+			Layanan Administrasi Surat
+		  </span>
+		  <h2 class="text-xl font-extrabold tracking-tight text-white">GIRILOKA</h2>
+		  <p class="text-xs text-emerald-200/80 mt-1">Desa Buniwah • Kec. Sirampog</p>
+
+		  <div class="w-44 h-1 bg-white/10 rounded-full overflow-hidden mt-6">
+			<div class="splash-bar-fill w-1/2 h-full bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 rounded-full"></div>
+		  </div>
+		  <p id="splash-status" class="text-[11px] text-slate-400 mt-2.5">Menyiapkan layanan TTE...</p>
+		</div>
+	</div>
 
   <!-- Navbar Admin GIRILOKA -->
   <header class="bg-emerald-950 text-white shadow-md sticky top-0 z-40">
@@ -36,7 +97,7 @@
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-950 flex items-center justify-center font-extrabold text-lg shrink-0">🏔️</div>
         <div>
-          <h1 class="font-extrabold text-base sm:text-lg leading-tight tracking-wide">GIRI-LOKA • PANEL ADMIN</h1>
+          <h1 class="font-extrabold text-base sm:text-lg leading-tight tracking-wide">GIRILOKA • PANEL ADMIN</h1>
           <p class="text-[11px] text-emerald-200">Kec. Sirampog Layanan Online & Kanal Aduan • Kec. Sirampog</p>
         </div>
       </div>
@@ -92,14 +153,14 @@
     <section id="login-section" class="max-w-md mx-auto bg-white p-6 sm:p-7 rounded-2xl shadow-sm border border-slate-200">
       <div class="text-center mb-5">
         <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-900 text-2xl mb-2">🔐</div>
-        <h2 class="text-lg font-extrabold text-slate-900">Login Admin GIRI-LOKA</h2>
+        <h2 class="text-lg font-extrabold text-slate-900">Login Admin GIRILOKA</h2>
         <p class="text-xs text-slate-500 mt-1">Kec. Sirampog Layanan Online & Kanal Aduan — Masuk menggunakan akun perangkat desa.</p>
       </div>
 
       <form id="form-login" class="space-y-4">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Email Perangkat Desa *</label>
-          <input type="email" id="login-email" required placeholder="admin.sirampog@desa.id"
+          <input type="email" id="login-email" required placeholder="admin.buniwah@desa.id"
             class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:outline-none text-sm">
         </div>
 
@@ -122,7 +183,7 @@
     <section id="dashboard-section" class="hidden space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-4 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
         <div>
-          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Daftar Pengajuan Surat • GIRI-LOKA Desa Buniwah</h2>
+          <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Daftar Pengajuan Surat • GIRILOKA Desa Buniwah</h2>
           <p class="text-xs sm:text-sm text-slate-500 mt-0.5">
             Menunggu verifikasi: <span id="count-menunggu" class="font-bold text-amber-700">0</span> •
             Diproses / TTD Kades: <span id="count-diproses" class="font-bold text-blue-700">0</span>
@@ -182,7 +243,7 @@
             Catatan Verifikasi Perangkat Desa untuk Kepala Desa *
           </label>
           <textarea id="proses-catatan" rows="3" required
-            placeholder="Contoh: Berkas KTP & KK lengkap, warga berdomisili aktif di Dukuh Sidamulya RT 02/01, layak ditandatangani."
+            placeholder="Contoh: Berkas KTP & KK lengkap, warga berdomisili aktif di Dukuh Sidamulya Buniwah RT 02/01, layak ditandatangani."
             class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-600 focus:outline-none text-sm"></textarea>
           <p class="text-[11px] text-slate-500 mt-1">Catatan ini akan tampil di halaman Kepala Desa sebagai bahan pertimbangan sebelum TTD.</p>
         </div>
@@ -268,7 +329,7 @@
           <p class="text-sm font-bold uppercase tracking-wider">Pemerintah Kabupaten Brebes</p>
           <p class="text-sm font-bold uppercase tracking-wider">Kecamatan Sirampog</p>
           <h2 class="text-xl font-bold uppercase tracking-widest mt-1">Kantor Kepala Desa Buniwah</h2>
-          <p class="text-xs italic mt-1">Jl. Raya Buniwah, Kec. Sirampog, Kab. Brebes, Jawa Tengah 52272 | Email: pemdes.Buniwah@brebeskab.go.id</p>
+          <p class="text-xs italic mt-1">Jl. Raya Buniwah, Kec. Sirampog, Kab. Brebes, Jawa Tengah 52272 | Email: pemdes.buniwah@brebeskab.go.id</p>
         </div>
 
         <div class="text-center mb-6">
@@ -519,6 +580,18 @@
         document.getElementById('count-diproses').textContent = '0';
         renderNotifFeed();
         setBannerState('warn', 'Silakan login menggunakan akun perangkat desa untuk mengakses GIRILOKA Panel Admin.');
+      }
+    }
+	
+	let splashDismissed = false;
+    function hideSplashScreen() {
+      if (splashDismissed) return;
+      splashDismissed = true;
+      const el = document.getElementById('splash-screen');
+      const statusEl = document.getElementById('splash-status');
+      if (statusEl) statusEl.textContent = 'Siap digunakan';
+      if (el) {
+        setTimeout(() => el.classList.add('splash-hide'), 2100);
       }
     }
 
@@ -1187,7 +1260,7 @@
 
       let pesan = '';
       if (item.status === 'Selesai') {
-        pesan = `Halo Sdr/i *${item.nama}*,\n\nPermohonan *${item.jenis_surat}* Anda (No. Reg: *${item.id}*) telah *SELESAI* diproses melalui *GIRILOKA (Kec. Sirampog Layanan Online & Kanal Aduan)* Pemerintah Desa Buniwah, Kec. Sirampog dengan Nomor Surat: *${item.nomor_surat}*.\n\nSilakan cek status & cetak PDF surat Anda di Portal GIRILOKA menggunakan NIK dan No. Registrasi Anda, atau ambil fisik surat di Kantor Kepala Desa Buniwah.\n\nTerima kasih.`;
+        pesan = `Halo Sdr/i *${item.nama}*,\n\nPermohonan *${item.jenis_surat}* Anda (No. Reg: *${item.id}*) telah *SELESAI* diproses melalui *GIRI-LOKA (Kec. Sirampog Layanan Online & Kanal Aduan)* Pemerintah Desa Buniwah, Kec. Sirampog dengan Nomor Surat: *${item.nomor_surat}*.\n\nSilakan cek status & cetak PDF surat Anda di Portal GIRILOKA menggunakan NIK dan No. Registrasi Anda, atau ambil fisik surat di Kantor Kepala Desa Buniwah.\n\nTerima kasih.`;
       } else if (item.status === 'Ditolak') {
         const alasanText = item.alasan_penolakan || 'Berkas persyaratan belum memenuhi ketentuan.';
         pesan = `Halo Sdr/i *${item.nama}*,\n\nMohon maaf, permohonan *${item.jenis_surat}* Anda (No. Reg: *${item.id}*) pada layanan *GIRILOKA Desa Buniwah, Kec. Sirampog* berstatus *DITOLAK*.\n\n*Alasan:* ${alasanText}\n\nSilakan perbaiki berkas dan ajukan kembali melalui Portal GIRILOKA Desa Buniwah.\n\nSalam,\nAdmin GIRILOKA Desa Buniwah`;
@@ -1287,22 +1360,31 @@
     }
 
     (async function init() {
-      if (!isConfigured) {
+      try {
+        if (!isConfigured) {
+          updateAuthSections();
+          return;
+        }
+
+        const { data } = await supabaseClient.auth.getSession();
+        currentSession = data.session || null;
         updateAuthSections();
-        return;
+
+        supabaseClient.auth.onAuthStateChange((_event, session) => {
+          currentSession = session || null;
+          updateAuthSections();
+        });
+
+        subscribeRealtime();
+      } finally {
+        hideSplashScreen();
       }
-
-      const { data } = await supabaseClient.auth.getSession();
-      currentSession = data.session || null;
-      updateAuthSections();
-
-      supabaseClient.auth.onAuthStateChange((_event, session) => {
-        currentSession = session || null;
-        updateAuthSections();
-      });
-
-      subscribeRealtime();
     })();
+
+    window.addEventListener('load', () => {
+      hideSplashScreen();
+    });
+	
   </script>
 </body>
 </html>
